@@ -1,0 +1,37 @@
+site_name: Telegram Multiaccounts
+site_url: https://justoperator.github.io/telegram-multiaccounts/
+site_description: User guide and developer reference for Telegram Multiaccounts
+repo_url: https://github.com/justoperator/telegram-multiaccounts
+docs_dir: docs
+site_dir: site
+
+theme:
+  name: material
+  language: en
+  features:
+    - navigation.sections
+    - navigation.top
+    - search.suggest
+    - search.highlight
+
+plugins:
+  - search:
+      lang: en
+  - mkdocstrings:
+      handlers:
+        python:
+          paths:
+            - src
+          options:
+            docstring_style: google
+            members_order: source
+            show_root_heading: true
+            show_source: false
+            show_signature_annotations: true
+
+nav:
+  - Overview: index.md
+  - Installation: installation.md
+  - User guide: user-guide.md
+  - Security and limitations: safety.md
+  - API reference: api.md

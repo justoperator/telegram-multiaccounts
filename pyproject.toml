@@ -1,0 +1,53 @@
+[project]
+name = "telegram-multiaccounts"
+version = "0.1.0"
+description = "A Windows desktop manager for Telegram Desktop profiles"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "babel>=2.14",
+    "flet>=0.84.0",
+    "opentele2>=1.0.0",
+    "platformdirs>=4.0",
+    "PySocks>=1.7.1",
+    "python-socks[asyncio]>=2.4.3",
+    "sqlalchemy>=2.0",
+    "tzdata>=2024.1",
+]
+
+[dependency-groups]
+dev = [
+    "flet-cli>=0.84.0",
+    "flet-desktop>=0.84.0",
+    "pytest>=8.0",
+    "ruff>=0.9",
+]
+docs = [
+    "mkdocs-material>=9.6",
+    "mkdocstrings[python]>=0.28",
+]
+
+[tool.flet]
+org = "com.telegrammultiaccounts"
+product = "Telegram Multiaccounts"
+company = "Telegram Multiaccounts"
+copyright = "Copyright (C) 2026 Telegram Multiaccounts"
+
+[tool.flet.app]
+path = "src"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 88
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pyright]
+extraPaths = ["src"]
