@@ -134,3 +134,82 @@ class SettingsStore:
             path: File path used for loading, saving, and invalid-file backups.
         """
         self.path = path
+
+    def load(self) -> AppSettings:
+        """Load settings, creating defaults or recovering an invalid file.
+
+        Returns:
+            Validated settings from disk, or defaults if the file is missing or
+            invalid.
+
+        Raises:
+            OSError: If the file cannot be read, backed up, or initialized.
+        """
+        if not self.path.exists():
+            defaults = AppSettings()
+            self.save(defaults)
+            return defaults
+
+        try:
+            decoded = json.loads(self.path.read_text(encoding="utf-8"))
+            return AppSettings.from_mapping(decoded)
+        except (
+            json.JSONDecodeError,
+            UnicodeDecodeError,
+            SettingsValidationError,
+        ) as error:
+            backup_path = self._quarantine_invalid_file()
+            defaults = AppSettings()
+            self.save(defaults)
+            LOGGER.warning(
+                "Invalid settings were backed up as %s; defaults were restored: %s",
+                backup_path.name,
+                error,
+            )
+            return defaults
+
+    def save(self, settings: AppSettings) -> None:
+        """Validate settings and atomically replace the JSON file.
+
+        The temporary file is created beside the destination so replacement
+        remains atomic on the same filesystem.
+
+        Args:
+            settings: Preferences to validate and write.
+
+        Raises:
+            OSError: If the destination directory or file cannot be written.
+            SettingsValidationError: If a setting is outside the supported
+                schema.
+        """
+        validated = AppSettings.from_mapping(asdict(settings))
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        temporary_path: Path | None = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=self.path.parent,
+                prefix=f".{self.path.name}.",
+                suffix=".tmp",
+                delete=False,
+            ) as temporary_file:
+                temporary_path = Path(temporary_file.name)
+                json.dump(
+                    asdict(validated),
+                    temporary_file,
+                    ensure_ascii=False,
+                    indent=2,
+                )
+                temporary_file.write("\n")
+            os.replace(temporary_path, self.path)
+        finally:
+            if temporary_path is not None and temporary_path.exists():
+                temporary_path.unlink()
+
+    def _quarantine_invalid_file(self) -> Path:
+        """Move an invalid settings file aside before restoring defaults."""
+        timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        backup_path = self.path.with_name(f"{self.path.name}.corrupt-{timestamp}")
+        os.replace(self.path, backup_path)
+        return backup_path
