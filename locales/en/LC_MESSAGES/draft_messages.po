@@ -212,3 +212,212 @@ msgstr ""
 #: src/tdmanager/ui/pages/accounts.py:22
 msgid "Name, username, phone, ID..."
 msgstr ""
+
+#: src/tdmanager/ui/pages/accounts.py:36
+msgid "Refresh accounts"
+msgstr ""
+
+#: src/tdmanager/ui/pages/accounts.py:42
+#, python-brace-format
+msgid "Found {count} accounts"
+msgstr "Found {count} accounts"
+
+#: src/tdmanager/ui/pages/accounts.py:74
+msgid "No accounts found"
+msgstr ""
+
+#: src/tdmanager/ui/pages/accounts.py:80
+msgid "Extract accounts from profiles on the Home page"
+msgstr ""
+
+#: src/tdmanager/ui/pages/accounts.py:126
+msgid "First name"
+msgstr ""
+
+#: src/tdmanager/ui/pages/accounts.py:127
+msgid "Last name"
+msgstr ""
+
+#: src/tdmanager/ui/pages/accounts.py:129
+msgid "Username"
+msgstr "Username"
+
+#: src/tdmanager/ui/pages/accounts.py:132
+msgid "Phone"
+msgstr "Phone"
+
+#: src/tdmanager/ui/pages/accounts.py:133
+msgid "Telegram ID"
+msgstr "Telegram ID"
+
+#: src/tdmanager/ui/pages/accounts.py:135
+msgid "Session ID"
+msgstr ""
+
+#: src/tdmanager/ui/pages/accounts.py:141
+#: src/tdmanager/ui/pages/accounts.py:185
+msgid "Unknown"
+msgstr ""
+
+#: src/tdmanager/ui/pages/accounts.py:154
+#, python-brace-format
+msgid "Copy {label}"
+msgstr ""
+
+#: src/tdmanager/ui/pages/accounts.py:190
+#, python-brace-format
+msgid "Session {id}"
+msgstr ""
+
+#: src/tdmanager/ui/pages/accounts.py:213
+#, python-brace-format
+msgid "Last checked: {time}"
+msgstr "Last checked: {time}"
+
+#: src/tdmanager/ui/pages/accounts.py:216
+msgid "Never"
+msgstr "Never"
+
+#: src/tdmanager/ui/pages/home.py:74
+msgid "Sessions"
+msgstr ""
+
+#: src/tdmanager/ui/pages/home.py:75
+msgid "Accounts"
+msgstr ""
+
+#: src/tdmanager/ui/pages/home.py:105
+msgid "Profile folder"
+msgstr "Profile folder"
+
+#: src/tdmanager/ui/pages/home.py:106
+msgid "Select a folder containing tdata"
+msgstr "Select a folder containing tdata"
+
+#: src/tdmanager/ui/pages/home.py:124
+msgid "Import"
+msgstr "Import"
+
+#: src/tdmanager/ui/pages/home.py:127
+msgid "Import TData profile from a ZIP archive"
+msgstr "Import TData profile from a ZIP archive"
+
+#: src/tdmanager/ui/pages/home.py:136 src/tdmanager/ui/pages/home.py:367
+msgid "Merge"
+msgstr "Merge"
+
+#: src/tdmanager/ui/pages/home.py:148 src/tdmanager/ui/pages/home.py:409
+msgid "Split"
+msgstr "Split"
+
+#: src/tdmanager/ui/pages/home.py:163 src/tdmanager/ui/pages/settings.py:138
+#: src/tdmanager/ui/pages/settings.py:151
+msgid "Browse"
+msgstr "Browse"
+
+#: src/tdmanager/ui/pages/home.py:168
+msgid "Add existing session"
+msgstr ""
+
+#: src/tdmanager/ui/pages/home.py:175
+msgid "Authorization state is unknown until checked by a trusted method."
+msgstr "Authorization state is unknown until checked by a trusted method."
+
+#: src/tdmanager/ui/pages/home.py:200
+msgid "No profiles imported yet"
+msgstr "No profiles imported yet"
+
+#: src/tdmanager/ui/pages/home.py:246
+msgid "Accounts: Unknown"
+msgstr "Accounts: Unknown"
+
+#: src/tdmanager/ui/pages/home.py:248
+#, python-brace-format
+msgid "Accounts: {count}"
+msgstr ""
+
+#: src/tdmanager/ui/pages/home.py
+#, python-brace-format
+msgid "Proxy configured: {name}"
+msgstr "Proxy configured: {name}"
+
+#, python-brace-format
+msgid "Proxy configured: {name} (Telethon only)"
+msgstr "Proxy configured: {name} (Telethon only)"
+
+#, python-brace-format
+msgid "Proxy: {name} (Telethon only)"
+msgstr "Proxy: {name} (Telethon only)"
+
+#: src/tdmanager/ui/pages/home.py
+msgid ""
+"Phone login creates a Telethon session. To launch in Telegram Desktop, "
+"import a TData profile."
+msgstr ""
+"Phone login creates a Telethon session. To launch in Telegram Desktop, "
+"import a TData profile."
+
+#: src/tdmanager/ui/pages/home.py:253
+msgid "No proxy assigned"
+msgstr ""
+
+#: src/tdmanager/ui/pages/home.py:274
+msgid "Session name"
+msgstr ""
+
+#: src/tdmanager/ui/pages/home.py:293
+msgid "Running"
+msgstr "Running"
+
+#: src/tdmanager/ui/pages/home.py:295
+msgid "Stopped"
+msgstr "Stopped"
+
+#: src/tdmanager/ui/pages/home.py:301
+msgid "Launch"
+msgstr "Launch"
+
+#: src/tdmanager/ui/pages/home.py:311
+msgid "Extract accounts"
+msgstr "Extract accounts"
+
+#: src/tdmanager/ui/pages/home.py:316
+msgid "Unlink profile"
+msgstr "Unlink profile"
+
+msgid "Export profile as metadata or a full sensitive archive"
+msgstr "Export profile as metadata or a full sensitive archive"
+
+msgid "Read account IDs from the profile's TData files"
+msgstr "Read account IDs from the profile's TData files"
+
+msgid "Unlink profile from this app; keep files on disk"
+msgstr "Unlink profile from this app; keep files on disk"
+
+#: src/tdmanager/ui/pages/home.py:332
+msgid "Merged session name"
+msgstr ""
+
+#: src/tdmanager/ui/pages/home.py:333
+msgid "Merged session"
+msgstr ""
+
+#: src/tdmanager/ui/pages/home.py:345
+msgid "Select at least two sessions and enter a name."
+msgstr ""
+
+#: src/tdmanager/ui/pages/home.py:355
+msgid "Merge sessions"
+msgstr ""
+
+#: src/tdmanager/ui/pages/home.py:383
+msgid "Session"
+msgstr ""
+
+#: src/tdmanager/ui/pages/home.py:392
+msgid "Select a session."
+msgstr ""
+
+#: src/tdmanager/ui/pages/home.py:401
+msgid "Split session"
+msgstr ""
