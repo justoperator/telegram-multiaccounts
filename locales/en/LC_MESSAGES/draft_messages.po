@@ -421,3 +421,218 @@ msgstr ""
 #: src/tdmanager/ui/pages/home.py:401
 msgid "Split session"
 msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py:71
+msgid "Add Proxy"
+msgstr "Add Proxy"
+
+#: src/tdmanager/ui/pages/proxies.py:95
+#, python-brace-format
+msgid "Proxies ({count})"
+msgstr "Proxies ({count})"
+
+#: src/tdmanager/ui/pages/proxies.py:112
+msgid "No proxies configured"
+msgstr "No proxies configured"
+
+#: src/tdmanager/ui/pages/proxies.py:136
+#, python-brace-format
+msgid "Profile Assignments ({count})"
+msgstr "Profile Assignments ({count})"
+
+#: src/tdmanager/ui/pages/proxies.py:153
+msgid "No proxy assignments"
+msgstr "No proxy assignments"
+
+#: src/tdmanager/ui/pages/proxies.py:183
+msgid "Name"
+msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py:188
+msgid "Type"
+msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py:198
+msgid "Host"
+msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py:203
+msgid "Port"
+msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py:209
+msgid "Username (optional)"
+msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py:214
+msgid "Password (optional)"
+msgstr "Password (optional)"
+
+#: src/tdmanager/ui/pages/proxies.py:221
+msgid "Remote DNS (rdns)"
+msgstr "Remote DNS (rdns)"
+
+#: src/tdmanager/ui/pages/proxies.py:253
+msgid "Update"
+msgstr "Update"
+
+#: src/tdmanager/ui/pages/proxies.py:255
+msgid "Add"
+msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py:303
+msgid "Assign to session"
+msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py:320
+#, python-brace-format
+msgid "Tested: {time}"
+msgstr "Tested: {time}"
+
+#: src/tdmanager/ui/pages/proxies.py:364
+msgid "Assign proxy to session"
+msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py:372
+msgid "Edit"
+msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py:379
+msgid "Test"
+msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py:384 src/tdmanager/ui/pages/proxies.py:536
+msgid "Delete"
+msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py
+msgid "Desktop confirmation required"
+msgstr "Desktop confirmation required"
+
+msgid "Telethon only"
+msgstr "Telethon only"
+
+msgid "Proxy assigned"
+msgstr "Proxy assigned"
+
+msgid "TData launches use assigned proxies only when the Telegram Desktop proxy option is enabled in Settings."
+msgstr "TData launches use assigned proxies only when the Telegram Desktop proxy option is enabled in Settings."
+
+msgid "Use proxy with Telegram Desktop"
+msgstr "Use proxy with Telegram Desktop"
+
+msgid "When enabled, TData profile launches use the assigned proxy or default proxy. Applies to new launches; keep Telegram Multiaccounts open while Telegram Desktop is running. Telegram may retain previously added proxies, which you can disable in its own network settings."
+msgstr "When enabled, TData profile launches use the assigned proxy or default proxy. Applies to new launches; keep Telegram Multiaccounts open while Telegram Desktop is running. Telegram may retain previously added proxies, which you can disable in its own network settings."
+
+msgid "Telegram Desktop proxy enabled for future launches."
+msgstr "Telegram Desktop proxy enabled for future launches."
+
+msgid "Telegram Desktop proxy disabled for future launches."
+msgstr "Telegram Desktop proxy disabled for future launches."
+
+msgid "Could not save the Telegram Desktop proxy setting."
+msgstr "Could not save the Telegram Desktop proxy setting."
+
+#: src/tdmanager/ui/pages/proxies.py:458
+msgid "Remove assignment"
+msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py:499
+msgid "Edit Proxy"
+msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py:526
+msgid "Delete proxy?"
+msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py:528
+msgid "This also removes its saved session assignments."
+msgstr ""
+
+#: src/tdmanager/ui/pages/settings.py:25
+msgid "Telegram Desktop executable"
+msgstr "Telegram Desktop executable"
+
+#: src/tdmanager/ui/pages/settings.py:27
+msgid "Path to Telegram.exe"
+msgstr "Path to Telegram.exe"
+
+#: src/tdmanager/ui/pages/settings.py:33
+msgid "Profile storage directory"
+msgstr "Profile storage directory"
+
+#: src/tdmanager/ui/pages/settings.py:35
+msgid "Directory for imported profiles"
+msgstr "Directory for imported profiles"
+
+#: src/tdmanager/ui/pages/settings.py:60
+msgid "Appearance"
+msgstr "Appearance"
+
+#: src/tdmanager/ui/pages/settings.py:67
+msgid "Theme"
+msgstr "Theme"
+
+#: src/tdmanager/ui/pages/settings.py:75
+msgid "System"
+msgstr "System"
+
+#: src/tdmanager/ui/pages/settings.py:80
+msgid "Light"
+msgstr "Light"
+
+#: src/tdmanager/ui/pages/settings.py:85
+msgid "Dark"
+msgstr "Dark"
+
+#: src/tdmanager/ui/pages/settings.py:92
+msgid "Language"
+msgstr "Language"
+
+#: src/tdmanager/ui/pages/settings.py:100
+msgid "English"
+msgstr "English"
+
+#: src/tdmanager/ui/pages/settings.py:104
+msgid "Ukrainian"
+msgstr "Ukrainian"
+
+#: src/tdmanager/ui/pages/settings.py:126
+msgid "Network"
+msgstr "Network"
+
+msgid "Default proxy"
+msgstr "Default proxy"
+
+msgid "Used for Telegram API requests and TData launches unless a profile proxy is assigned. Confirm the local proxy in Telegram Desktop and keep Telegram Multiaccounts open while it runs."
+msgstr "Used for Telegram API requests and TData launches unless a profile proxy is assigned. Confirm the local proxy in Telegram Desktop and keep Telegram Multiaccounts open while it runs."
+
+msgid "No default proxy"
+msgstr "No default proxy"
+
+msgid "Select an active proxy."
+msgstr "Select an active proxy."
+
+msgid "The default proxy selection is invalid."
+msgstr "The default proxy selection is invalid."
+
+msgid "Default proxy saved."
+msgstr "Default proxy saved."
+
+msgid "Default proxy disabled."
+msgstr "Default proxy disabled."
+
+msgid "Paths"
+msgstr "Paths"
+
+msgid "Date and time"
+msgstr "Date and time"
+
+msgid "Time zone"
+msgstr "Time zone"
+
+msgid "Use system time zone"
+msgstr "Use system time zone"
+
+msgid "Search by city or IANA time-zone name."
+msgstr "Search by city or IANA time-zone name."
