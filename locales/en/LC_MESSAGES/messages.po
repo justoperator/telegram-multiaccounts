@@ -636,3 +636,214 @@ msgstr "Use system time zone"
 
 msgid "Search by city or IANA time-zone name."
 msgstr "Search by city or IANA time-zone name."
+
+msgid "Select a valid time zone."
+msgstr "Select a valid time zone."
+
+msgid "Import .session"
+msgstr "Import .session"
+
+msgid "Import Telethon session files"
+msgstr "Import Telethon session files"
+
+msgid "Phone login"
+msgstr "Phone login"
+
+msgid "Import Telethon sessions"
+msgstr "Import Telethon sessions"
+
+msgid "Phone number"
+msgstr "Phone number"
+
+msgid "Telegram login code"
+msgstr "Telegram login code"
+
+msgid "Two-step verification password"
+msgstr "Two-step verification password"
+
+msgid "Proxy (optional)"
+msgstr "Proxy (optional)"
+
+msgid "Enter your number to request a Telegram login code."
+msgstr "Enter your number to request a Telegram login code."
+
+msgid "Sign in with phone"
+msgstr "Sign in with phone"
+
+msgid "Connecting to Telegram..."
+msgstr "Connecting to Telegram..."
+
+msgid "A phone login request is already in progress."
+msgstr "A phone login request is already in progress."
+
+msgid "Code sent. Enter the code from Telegram."
+msgstr "Code sent. Enter the code from Telegram."
+
+msgid "Two-step verification is enabled. Enter your password."
+msgstr "Two-step verification is enabled. Enter your password."
+
+msgid "Phone login complete: {name}"
+msgstr "Phone login complete: {name}"
+
+msgid "Phone login complete, but TData conversion failed. The session remains available for checks and cannot launch in Telegram Desktop."
+msgstr "Phone login complete, but TData conversion failed. The session remains available for checks and cannot launch in Telegram Desktop."
+
+msgid "Phone login complete, but the original .session file could not be removed. The TData profile is ready."
+msgstr "Phone login complete, but the original .session file could not be removed. The TData profile is ready."
+
+msgid "Continue"
+msgstr "Continue"
+
+msgid "login_failed"
+msgstr "The login could not be completed. Check your connection and try again."
+
+msgid "phone_invalid"
+msgstr "Enter a valid phone number in international format."
+
+msgid "code_required"
+msgstr "Enter the login code."
+
+msgid "code_invalid"
+msgstr "The login code is incorrect."
+
+msgid "code_expired"
+msgstr "The login code has expired. Cancel and request a new code."
+
+msgid "password_required"
+msgstr "Enter your two-step verification password."
+
+msgid "password_invalid"
+msgstr "The two-step verification password is incorrect."
+
+msgid "rate_limited"
+msgstr "Telegram temporarily limited login requests. Try again later."
+
+msgid "connection_failed"
+msgstr "Could not connect to Telegram. Check your network or proxy."
+
+msgid "telegram_rejected"
+msgstr "Telegram rejected the login request."
+
+msgid "account_info_failed"
+msgstr "Telegram did not return account information."
+
+msgid "login_cleanup_failed"
+msgstr "Could not remove the incomplete login session."
+
+msgid "session_import_failed"
+msgstr "The session file could not be imported."
+
+msgid "Session authorization check failed."
+msgstr "The imported session could not be checked."
+
+msgid "Imported session {name}; checking authorization and converting to TData when possible..."
+msgstr "Imported session {name}; checking authorization and converting to TData when possible..."
+
+msgid "Session import failed: {error}"
+msgstr "Session import failed: {error}"
+
+msgid "Imported {count} sessions; {ready} available, {unavailable} unavailable, {failed} failed."
+msgstr "Imported {count} sessions; {ready} available, {unavailable} unavailable, {failed} failed."
+
+msgid "TData conversion failed for {count} session(s). They remain Telethon-only and cannot launch in Telegram Desktop."
+msgstr "TData conversion failed for {count} session(s). They remain Telethon-only and cannot launch in Telegram Desktop."
+
+msgid "The original .session file could not be removed from {count} converted profile(s)."
+msgstr "The original .session file could not be removed from {count} converted profile(s)."
+
+msgid "All statuses"
+msgstr "All statuses"
+
+msgid "Available"
+msgstr "Available"
+
+msgid "Unavailable"
+msgstr "Unavailable"
+
+msgid "Refreshing accounts..."
+msgstr "Refreshing accounts..."
+
+msgid "Refresh complete: {count} checked, {unavailable} unavailable."
+msgstr "Refresh complete: {count} checked, {unavailable} unavailable."
+
+msgid "Telethon session"
+msgstr "Telethon session"
+
+msgid "TData profile"
+msgstr "TData profile"
+
+msgid "A session name is required."
+msgstr "A session name is required."
+
+msgid "Select a Telethon .session file."
+msgstr "Select a Telethon .session file."
+
+msgid "Session files must be between 1 byte and 50 MB."
+msgstr "Session files must be between 1 byte and 50 MB."
+
+msgid "The selected .session file is not a valid SQLite session."
+msgstr "The selected .session file is not a valid SQLite session."
+
+msgid "The selected .session file contains no session data."
+msgstr "The selected .session file contains no session data."
+
+#~ msgid "Proxy is not applied"
+#~ msgstr "Proxy is not applied"
+
+#~ msgid "Telegram Desktop traffic routing is not verified."
+#~ msgstr "Telegram Desktop traffic routing is not verified."
+
+#~ msgid "Add profile"
+#~ msgstr "Add profile"
+
+#~ msgid "Profile name"
+#~ msgstr "Profile name"
+
+#~ msgid "The selected folder does not exist."
+#~ msgstr "The selected folder does not exist."
+
+#~ msgid "Select a Telegram profile directory."
+#~ msgstr "Select a Telegram profile directory."
+
+#~ msgid "The selected directory is not a Telegram profile."
+#~ msgstr "The selected directory is not a Telegram profile."
+
+#~ msgid "A profile name is required."
+#~ msgstr "A profile name is required."
+
+#~ msgid "This profile is already running."
+#~ msgstr "This profile is already running."
+
+#~ msgid "Set the Telegram Desktop executable path in Settings."
+#~ msgstr "Set the Telegram Desktop executable path in Settings."
+
+#~ msgid "The Telegram Desktop executable was not found."
+#~ msgstr "The Telegram Desktop executable was not found."
+
+#~ msgid "The Telegram Desktop executable path is not a file."
+#~ msgstr "The Telegram Desktop executable path is not a file."
+
+#~ msgid "The registered profile directory no longer exists."
+#~ msgstr "The registered profile directory no longer exists."
+
+#~ msgid "The profile is not registered."
+#~ msgstr "The profile is not registered."
+
+#~ msgid "Extract Accounts"
+#~ msgstr "Extract Accounts"
+
+#~ msgid "Name (optional)"
+#~ msgstr "Name (optional)"
+
+#~ msgid "Applied"
+#~ msgstr "Applied"
+
+#~ msgid "Pending"
+#~ msgstr "Pending"
+
+#~ msgid "The selected language is invalid."
+#~ msgstr "The selected language is invalid."
+
+#~ msgid "This profile is already registered."
+#~ msgstr "This profile is already registered."
+
