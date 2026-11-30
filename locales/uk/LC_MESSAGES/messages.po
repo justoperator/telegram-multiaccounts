@@ -470,3 +470,239 @@ msgstr "Проксі ({count})"
 #: src/tdmanager/ui/pages/proxies.py:112
 msgid "No proxies configured"
 msgstr "Проксі не налаштовано"
+
+#: src/tdmanager/ui/pages/proxies.py:136
+#, python-brace-format
+msgid "Profile Assignments ({count})"
+msgstr "Призначення профілів ({count})"
+
+#: src/tdmanager/ui/pages/proxies.py:153
+msgid "No proxy assignments"
+msgstr "Призначень проксі немає"
+
+#: src/tdmanager/ui/pages/proxies.py:183
+msgid "Name"
+msgstr "Назва"
+
+#: src/tdmanager/ui/pages/proxies.py:188
+msgid "Type"
+msgstr "Тип"
+
+#: src/tdmanager/ui/pages/proxies.py:198
+msgid "Host"
+msgstr "Хост"
+
+#: src/tdmanager/ui/pages/proxies.py:203
+msgid "Port"
+msgstr "Порт"
+
+#: src/tdmanager/ui/pages/proxies.py:209
+msgid "Username (optional)"
+msgstr "Ім'я користувача (необов'язково)"
+
+#: src/tdmanager/ui/pages/proxies.py:214
+msgid "Password (optional)"
+msgstr "Пароль (необов'язково)"
+
+#: src/tdmanager/ui/pages/proxies.py:221
+msgid "Remote DNS (rdns)"
+msgstr "Віддалений DNS (rdns)"
+
+#: src/tdmanager/ui/pages/proxies.py:253
+msgid "Update"
+msgstr "Оновити"
+
+#: src/tdmanager/ui/pages/proxies.py:255
+msgid "Add"
+msgstr "Додати"
+
+#: src/tdmanager/ui/pages/proxies.py:303
+msgid "Assign to session"
+msgstr "Призначити сеансу"
+
+#: src/tdmanager/ui/pages/proxies.py:320
+#, python-brace-format
+msgid "Tested: {time}"
+msgstr "Перевірено: {time}"
+
+#: src/tdmanager/ui/pages/proxies.py:364
+msgid "Assign proxy to session"
+msgstr "Призначити проксі сеансу"
+
+#: src/tdmanager/ui/pages/proxies.py:372
+msgid "Edit"
+msgstr "Редагувати"
+
+#: src/tdmanager/ui/pages/proxies.py:379
+msgid "Test"
+msgstr "Перевірити"
+
+#: src/tdmanager/ui/pages/proxies.py:384 src/tdmanager/ui/pages/proxies.py:536
+msgid "Delete"
+msgstr "Видалити"
+
+#: src/tdmanager/ui/pages/proxies.py
+msgid "Desktop confirmation required"
+msgstr "Потрібне підтвердження в Telegram Desktop"
+
+msgid "Telethon only"
+msgstr "Лише Telethon"
+
+msgid "Proxy assigned"
+msgstr "Проксі призначено"
+
+msgid "TData launches use assigned proxies only when the Telegram Desktop proxy option is enabled in Settings."
+msgstr "Проксі для запуску TData використовуються лише якщо у налаштуваннях увімкнено відповідний параметр Telegram Desktop."
+
+msgid "Use proxy with Telegram Desktop"
+msgstr "Використовувати проксі з Telegram Desktop"
+
+msgid "When enabled, TData profile launches use the assigned proxy or default proxy. Applies to new launches; keep Telegram Multiaccounts open while Telegram Desktop is running. Telegram may retain previously added proxies, which you can disable in its own network settings."
+msgstr "Якщо ввімкнено, профілі TData запускаються з призначеним проксі або проксі за замовчуванням. Діє для нових запусків; не закривайте Telegram Multiaccounts, поки працює Telegram Desktop. Telegram може зберегти раніше доданий проксі — його можна вимкнути в мережевих налаштуваннях Telegram."
+
+msgid "Telegram Desktop proxy enabled for future launches."
+msgstr "Проксі Telegram Desktop увімкнено для наступних запусків."
+
+msgid "Telegram Desktop proxy disabled for future launches."
+msgstr "Проксі Telegram Desktop вимкнено для наступних запусків."
+
+msgid "Could not save the Telegram Desktop proxy setting."
+msgstr "Не вдалося зберегти налаштування проксі Telegram Desktop."
+
+#: src/tdmanager/ui/pages/proxies.py:458
+msgid "Remove assignment"
+msgstr "Скасувати призначення"
+
+#: src/tdmanager/ui/pages/proxies.py:499
+msgid "Edit Proxy"
+msgstr "Редагувати проксі"
+
+#: src/tdmanager/ui/pages/proxies.py:526
+msgid "Delete proxy?"
+msgstr "Видалити проксі?"
+
+#: src/tdmanager/ui/pages/proxies.py:528
+msgid "This also removes its saved session assignments."
+msgstr "Також буде видалено збережені призначення цього проксі для сеансів."
+
+#: src/tdmanager/ui/pages/settings.py:25
+msgid "Telegram Desktop executable"
+msgstr "Виконуваний файл Telegram Desktop"
+
+#: src/tdmanager/ui/pages/settings.py:27
+msgid "Path to Telegram.exe"
+msgstr "Шлях до Telegram.exe"
+
+#: src/tdmanager/ui/pages/settings.py:33
+msgid "Profile storage directory"
+msgstr "Тека для зберігання профілів"
+
+#: src/tdmanager/ui/pages/settings.py:35
+msgid "Directory for imported profiles"
+msgstr "Тека для імпортованих профілів"
+
+#: src/tdmanager/ui/pages/settings.py:60
+msgid "Appearance"
+msgstr "Вигляд"
+
+#: src/tdmanager/ui/pages/settings.py:67
+msgid "Theme"
+msgstr "Тема"
+
+#: src/tdmanager/ui/pages/settings.py:75
+msgid "System"
+msgstr "Системна"
+
+#: src/tdmanager/ui/pages/settings.py:80
+msgid "Light"
+msgstr "Світла"
+
+#: src/tdmanager/ui/pages/settings.py:85
+msgid "Dark"
+msgstr "Темна"
+
+#: src/tdmanager/ui/pages/settings.py:92
+msgid "Language"
+msgstr "Мова"
+
+#: src/tdmanager/ui/pages/settings.py:100
+msgid "English"
+msgstr "Англійська"
+
+#: src/tdmanager/ui/pages/settings.py:104
+msgid "Ukrainian"
+msgstr "Українська"
+
+#: src/tdmanager/ui/pages/settings.py:126
+msgid "Network"
+msgstr "Мережа"
+
+msgid "Default proxy"
+msgstr "Проксі за замовчуванням"
+
+msgid "Used for Telegram API requests and TData launches unless a profile proxy is assigned. Confirm the local proxy in Telegram Desktop and keep Telegram Multiaccounts open while it runs."
+msgstr "Використовується для запитів до Telegram API та запуску TData, якщо профілю не призначено окремий проксі. Підтвердьте локальний проксі у Telegram Desktop і не закривайте Telegram Multiaccounts, поки він працює."
+
+msgid "No default proxy"
+msgstr "Не використовувати проксі за замовчуванням"
+
+msgid "Select an active proxy."
+msgstr "Виберіть активний проксі."
+
+msgid "The default proxy selection is invalid."
+msgstr "Вибрано некоректний проксі за замовчуванням."
+
+msgid "Default proxy saved."
+msgstr "Проксі за замовчуванням збережено."
+
+msgid "Default proxy disabled."
+msgstr "Проксі за замовчуванням вимкнено."
+
+msgid "Paths"
+msgstr "Шляхи"
+
+#: src/tdmanager/ui/pages/proxies.py
+msgid "A proxy name is required."
+msgstr "Потрібно вказати назву проксі."
+
+msgid "Proxy host is required."
+msgstr "Потрібно вказати адресу проксі."
+
+msgid "Port must be between 1 and 65535"
+msgstr "Порт має бути в діапазоні від 1 до 65535"
+
+msgid "Proxy URLs or cURL commands"
+msgstr "URL проксі або команди cURL"
+
+msgid "One proxy or cURL command per line"
+msgstr "Один проксі або команда cURL на рядок"
+
+msgid "Supports cURL, text, XML, CSV, and JSON exports."
+msgstr "Підтримуються cURL, текстові, XML, CSV та JSON файли."
+
+msgid "Choose files"
+msgstr "Вибрати файли"
+
+#: src/tdmanager/ui/pages/home.py
+msgid "The merged session is limited to 3 accounts. Actual profile contents are checked again before merging."
+msgstr "Об'єднаний сеанс обмежено трьома акаунтами. Фактичний вміст профілів буде перевірено перед об'єднанням."
+
+msgid "You can merge at most 3 accounts."
+msgstr "Можна об'єднати не більше трьох акаунтів."
+
+#, python-brace-format
+msgid "Selected accounts: {count} of 3"
+msgstr "Вибрано акаунтів: {count} із 3"
+
+#: src/tdmanager/ui/shell.py
+#, python-brace-format
+msgid "Imported {count} profiles; {failed} failed."
+msgstr "Імпортовано профілів: {count}; помилок: {failed}."
+
+#, python-brace-format
+msgid "Imported {count} proxies; {failed} failed."
+msgstr "Імпортовано проксі: {count}; помилок: {failed}."
+
+#, python-brace-format
+msgid "Proxy import failed: {error}"
+msgstr "Не вдалося імпортувати проксі: {error}"
