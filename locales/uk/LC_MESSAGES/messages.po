@@ -706,3 +706,238 @@ msgstr "Імпортовано проксі: {count}; помилок: {failed}."
 #, python-brace-format
 msgid "Proxy import failed: {error}"
 msgstr "Не вдалося імпортувати проксі: {error}"
+
+#, python-brace-format
+msgid "Proxy test complete: {succeeded} succeeded, {failed} failed."
+msgstr "Перевірку проксі завершено: успішно — {succeeded}, помилок — {failed}."
+
+#, python-brace-format
+msgid "Imported {count} proxies; {failed} failed. First error: {error}"
+msgstr "Імпортовано проксі: {count}; помилок: {failed}. Перша помилка: {error}"
+
+#, python-brace-format
+msgid "Imported {count} proxies."
+msgstr "Імпортовано проксі: {count}."
+
+msgid "Import .session"
+msgstr "Імпорт .session"
+
+msgid "Date and time"
+msgstr "Дата й час"
+
+msgid "Time zone"
+msgstr "Часовий пояс"
+
+msgid "Use system time zone"
+msgstr "Часовий пояс системи"
+
+msgid "Search by city or IANA time-zone name."
+msgstr "Шукайте за містом або назвою часового поясу IANA."
+
+msgid "Select a valid time zone."
+msgstr "Виберіть коректний часовий пояс."
+
+msgid "Import Telethon session files"
+msgstr "Імпортувати файли сеансів Telethon"
+
+msgid "Phone login"
+msgstr "Вхід за номером"
+
+msgid "Import Telethon sessions"
+msgstr "Імпорт сеансів Telethon"
+
+msgid "Phone number"
+msgstr "Номер телефону"
+
+msgid "Telegram login code"
+msgstr "Код входу Telegram"
+
+msgid "Two-step verification password"
+msgstr "Пароль двоетапної перевірки"
+
+msgid "Proxy (optional)"
+msgstr "Проксі (необов'язково)"
+
+msgid "Enter your number to request a Telegram login code."
+msgstr "Введіть номер, щоб отримати код входу Telegram."
+
+msgid "Sign in with phone"
+msgstr "Увійти за номером телефону"
+
+msgid "Connecting to Telegram..."
+msgstr "Підключення до Telegram..."
+
+msgid "A phone login request is already in progress."
+msgstr "Запит на вхід за номером уже виконується."
+
+msgid "Code sent. Enter the code from Telegram."
+msgstr "Код надіслано. Введіть код із Telegram."
+
+msgid "Two-step verification is enabled. Enter your password."
+msgstr "Увімкнено двоетапну перевірку. Введіть пароль."
+
+msgid "Phone login complete: {name}"
+msgstr "Вхід виконано: {name}"
+
+msgid "Phone login complete, but TData conversion failed. The session remains available for checks and cannot launch in Telegram Desktop."
+msgstr "Вхід виконано, але не вдалося перетворити сеанс на TData. Він доступний для перевірок, але його не можна запустити в Telegram Desktop."
+
+msgid "Phone login complete, but the original .session file could not be removed. The TData profile is ready."
+msgstr "Вхід виконано, але не вдалося видалити початковий файл .session. Профіль TData готовий."
+
+msgid "Continue"
+msgstr "Продовжити"
+
+msgid "login_failed"
+msgstr "Не вдалося завершити вхід. Перевірте з'єднання та спробуйте ще раз."
+
+msgid "phone_invalid"
+msgstr "Введіть коректний номер телефону в міжнародному форматі."
+
+msgid "code_required"
+msgstr "Введіть код входу."
+
+msgid "code_invalid"
+msgstr "Неправильний код входу."
+
+msgid "code_expired"
+msgstr "Термін дії коду минув. Скасуйте вхід і запросіть новий код."
+
+msgid "password_required"
+msgstr "Введіть пароль двоетапної перевірки."
+
+msgid "password_invalid"
+msgstr "Неправильний пароль двоетапної перевірки."
+
+msgid "rate_limited"
+msgstr "Telegram тимчасово обмежив запити на вхід. Спробуйте пізніше."
+
+msgid "connection_failed"
+msgstr "Не вдалося підключитися до Telegram. Перевірте мережу або проксі."
+
+msgid "telegram_rejected"
+msgstr "Telegram відхилив запит на вхід."
+
+msgid "account_info_failed"
+msgstr "Telegram не надав дані облікового запису."
+
+msgid "login_cleanup_failed"
+msgstr "Не вдалося видалити дані незавершеного входу."
+
+msgid "session_import_failed"
+msgstr "Не вдалося імпортувати файл сеансу."
+
+msgid "Session authorization check failed."
+msgstr "Не вдалося перевірити імпортований сеанс."
+
+msgid "Imported session {name}; checking authorization and converting to TData when possible..."
+msgstr "Сеанс {name} імпортовано; перевіряємо авторизацію та за можливості перетворюємо на TData..."
+
+msgid "Session import failed: {error}"
+msgstr "Не вдалося імпортувати сеанс: {error}"
+
+msgid "Imported {count} sessions; {ready} available, {unavailable} unavailable, {failed} failed."
+msgstr "Імпортовано сеансів: {count}; доступні: {ready}; недоступні: {unavailable}; помилок: {failed}."
+
+msgid "TData conversion failed for {count} session(s). They remain Telethon-only and cannot launch in Telegram Desktop."
+msgstr "Не вдалося перетворити сеанси на TData: {count}. Вони залишилися лише у форматі Telethon і не запускаються в Telegram Desktop."
+
+msgid "The original .session file could not be removed from {count} converted profile(s)."
+msgstr "Не вдалося видалити початковий файл .session у перетворених профілях: {count}."
+
+msgid "All statuses"
+msgstr "Усі стани"
+
+msgid "Available"
+msgstr "Доступні"
+
+msgid "Unavailable"
+msgstr "Недоступні"
+
+msgid "Refreshing accounts..."
+msgstr "Оновлення облікових записів..."
+
+msgid "Refresh complete: {count} checked, {unavailable} unavailable."
+msgstr "Оновлення завершено: перевірено {count}, недоступні {unavailable}."
+
+msgid "Telethon session"
+msgstr "Сеанс Telethon"
+
+msgid "TData profile"
+msgstr "Профіль TData"
+
+msgid "A session name is required."
+msgstr "Потрібно вказати назву сеансу."
+
+msgid "Select a Telethon .session file."
+msgstr "Виберіть файл сеансу Telethon із розширенням .session."
+
+msgid "Session files must be between 1 byte and 50 MB."
+msgstr "Розмір файлу сеансу має бути від 1 байта до 50 МБ."
+
+msgid "The selected .session file is not a valid SQLite session."
+msgstr "Вибраний файл .session не є коректною базою SQLite."
+
+msgid "The selected .session file contains no session data."
+msgstr "Вибраний файл .session не містить даних сеансу."
+
+#~ msgid "Proxy is not applied"
+#~ msgstr "Проксі не застосовано"
+
+#~ msgid "Telegram Desktop traffic routing is not verified."
+#~ msgstr "Маршрутизацію трафіку Telegram Desktop не перевірено."
+
+#~ msgid "Add profile"
+#~ msgstr "Додати профіль"
+
+#~ msgid "Profile name"
+#~ msgstr "Назва профілю"
+
+#~ msgid "The selected folder does not exist."
+#~ msgstr "Вибрана тека не існує."
+
+#~ msgid "Select a Telegram profile directory."
+#~ msgstr "Виберіть теку профілю Telegram."
+
+#~ msgid "The selected directory is not a Telegram profile."
+#~ msgstr "Вибрана тека не є профілем Telegram."
+
+#~ msgid "A profile name is required."
+#~ msgstr "Потрібно вказати назву профілю."
+
+#~ msgid "This profile is already running."
+#~ msgstr "Цей профіль уже запущено."
+
+#~ msgid "Set the Telegram Desktop executable path in Settings."
+#~ msgstr "Вкажіть шлях до виконуваного файла Telegram Desktop у налаштуваннях."
+
+#~ msgid "The Telegram Desktop executable was not found."
+#~ msgstr "Виконуваний файл Telegram Desktop не знайдено."
+
+#~ msgid "The Telegram Desktop executable path is not a file."
+#~ msgstr "Шлях Telegram Desktop не вказує на файл."
+
+#~ msgid "The registered profile directory no longer exists."
+#~ msgstr "Тека зареєстрованого профілю більше не існує."
+
+#~ msgid "The profile is not registered."
+#~ msgstr "Профіль не зареєстрований."
+
+#~ msgid "Extract Accounts"
+#~ msgstr "Витягти акаунти"
+
+#~ msgid "Name (optional)"
+#~ msgstr "Назва (необов'язково)"
+
+#~ msgid "Applied"
+#~ msgstr "Застосовано"
+
+#~ msgid "Pending"
+#~ msgstr "Очікує"
+
+#~ msgid "The selected language is invalid."
+#~ msgstr "Вибрана мова недійсна."
+
+#~ msgid "This profile is already registered."
+#~ msgstr "Цей профіль уже зареєстровано."
+
