@@ -147,3 +147,137 @@ class ProfileRepository:
             )
             session.delete(record)
             session.commit()
+
+    def get_profile_by_path(self, storage_path: str) -> ProfileRecord | None:
+        """Look up a profile using its exact stored directory path.
+
+        Args:
+            storage_path: Path recorded for the profile.
+
+        Returns:
+            The matching record, or ``None`` if no path matches.
+        """
+        with self._database.session() as session:
+            return session.scalar(
+                select(ProfileRecord).where(ProfileRecord.storage_path == storage_path)
+            )
+
+
+class AccountRepository:
+    """Persist and search account metadata associated with profiles.
+
+    Records contain identifiers and user-visible account details, not Telegram
+    authorization keys or session contents.
+    """
+
+    def __init__(self, database: Database) -> None:
+        """Create a repository backed by the application database."""
+        self._database = database
+
+    def list_accounts(self, profile_id: int | None = None) -> Sequence[AccountRecord]:
+        """Return account records, optionally limited to one profile.
+
+        Args:
+            profile_id: Optional database ID of the owning profile.
+
+        Returns:
+            Matching account records ordered by first name.
+        """
+        with self._database.session() as session:
+            query = select(AccountRecord).order_by(AccountRecord.first_name)
+            if profile_id is not None:
+                query = query.where(AccountRecord.profile_id == profile_id)
+            return list(session.scalars(query))
+
+    def get_account(self, account_id: int) -> AccountRecord | None:
+        """Look up one account by its database ID.
+
+        Args:
+            account_id: Database ID of the account.
+
+        Returns:
+            The matching record, or ``None`` if it does not exist.
+        """
+        with self._database.session() as session:
+            return session.get(AccountRecord, account_id)
+
+    def get_account_by_telegram_id(
+        self,
+        telegram_id: int,
+        profile_id: int | None = None,
+    ) -> AccountRecord | None:
+        """Look up an account by Telegram ID, optionally within one profile.
+
+        Args:
+            telegram_id: Telegram's numeric user ID.
+            profile_id: Optional profile ID used to narrow the lookup.
+
+        Returns:
+            The first matching record, or ``None`` if there is no match.
+        """
+        with self._database.session() as session:
+            query = (
+                select(AccountRecord)
+                .where(AccountRecord.telegram_id == telegram_id)
+                .order_by(AccountRecord.id)
+            )
+            if profile_id is not None:
+                query = query.where(AccountRecord.profile_id == profile_id)
+            return session.scalars(query).first()
+
+    def upsert_account(self, account: AccountRecord) -> AccountRecord:
+        """Insert or update an account using its database or Telegram identity.
+
+        If the input has an ID, that record is updated; otherwise an existing
+        record with the same profile and Telegram ID is updated when present.
+
+        Args:
+            account: Account metadata to persist.
+
+        Returns:
+            The saved account record, including its database ID.
+        """
+        with self._database.session() as session:
+            existing = session.get(AccountRecord, account.id) if account.id else None
+            if existing is None:
+                existing = session.scalar(
+                    select(AccountRecord).where(
+                        AccountRecord.profile_id == account.profile_id,
+                        AccountRecord.telegram_id == account.telegram_id,
+                    )
+                )
+            if existing:
+                existing.first_name = account.first_name
+                existing.last_name = account.last_name
+                existing.username = account.username
+                existing.phone_number = account.phone_number
+                existing.avatar_path = account.avatar_path
+                existing.status = account.status
+                existing.last_checked_at = account.last_checked_at
+                session.commit()
+                session.refresh(existing)
+                return existing
+            else:
+                session.add(account)
+                session.commit()
+                session.refresh(account)
+                return account
+
+    def delete_accounts_for_profile(self, profile_id: int) -> int:
+        """Delete all stored account metadata for one profile.
+
+        Args:
+            profile_id: Database ID of the profile.
+
+        Returns:
+            The number of account records removed.
+        """
+        with self._database.session() as session:
+            result = session.execute(
+                select(AccountRecord).where(AccountRecord.profile_id == profile_id)
+            )
+            accounts = list(result.scalars())
+            for account in accounts:
+                session.delete(account)
+            session.commit()
+            return len(accounts)
