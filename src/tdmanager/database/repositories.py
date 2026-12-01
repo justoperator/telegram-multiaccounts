@@ -281,3 +281,163 @@ class AccountRepository:
                 session.delete(account)
             session.commit()
             return len(accounts)
+
+    def search_accounts(
+        self,
+        query: str,
+        profile_id: int | None = None,
+    ) -> Sequence[AccountRecord]:
+        """Search account names, username, phone number, and Telegram ID.
+
+        Matching is case-insensitive. An optional profile ID limits the search
+        to accounts belonging to one profile.
+
+        Args:
+            query: Text to match against stored account fields.
+            profile_id: Optional profile ID to restrict the result set.
+
+        Returns:
+            Account records matching the query.
+        """
+        with self._database.session() as session:
+            search_term = f"%{query.lower()}%"
+            stmt = select(AccountRecord).where(
+                func.lower(AccountRecord.first_name).like(search_term)
+                | func.lower(AccountRecord.last_name).like(search_term)
+                | func.lower(AccountRecord.username).like(search_term)
+                | func.lower(AccountRecord.phone_number).like(search_term)
+                | AccountRecord.telegram_id.like(search_term)
+            )
+            if profile_id is not None:
+                stmt = stmt.where(AccountRecord.profile_id == profile_id)
+            return list(session.scalars(stmt))
+
+
+class ProxyRepository:
+    """Persist proxy definitions and the outcome of connectivity tests.
+
+    Credential protection and disclosure are handled by ``ProxyService``; this
+    repository provides database persistence for the supplied record values.
+    """
+
+    def __init__(self, database: Database) -> None:
+        """Create a repository backed by the application database."""
+        self._database = database
+
+    def list_proxies(self, active_only: bool = False) -> Sequence[ProxyRecord]:
+        """Return proxy records ordered by name.
+
+        Args:
+            active_only: If true, omit disabled proxies.
+
+        Returns:
+            Matching proxy records.
+        """
+        with self._database.session() as session:
+            query = select(ProxyRecord).order_by(ProxyRecord.name)
+            if active_only:
+                query = query.where(ProxyRecord.is_active)
+            return list(session.scalars(query))
+
+    def get_proxy(self, proxy_id: int) -> ProxyRecord | None:
+        """Look up one proxy by its database ID.
+
+        Args:
+            proxy_id: Database ID of the proxy.
+
+        Returns:
+            The matching record, or ``None`` if it does not exist.
+        """
+        with self._database.session() as session:
+            return session.get(ProxyRecord, proxy_id)
+
+    def add_proxy(
+        self,
+        name: str,
+        proxy_type: str,
+        host: str,
+        port: int,
+        username: str | None = None,
+        password: str | None = None,
+        rdns: bool = True,
+    ) -> ProxyRecord:
+        """Persist a proxy record.
+
+        Args:
+            name: User-facing name.
+            proxy_type: Protocol identifier.
+            host: Proxy server host name or IP address.
+            port: Proxy server port.
+            username: Optional already-protected username.
+            password: Optional already-protected password.
+            rdns: Whether SOCKS DNS resolution is remote.
+
+        Returns:
+            The newly persisted proxy record.
+        """
+        record = ProxyRecord(
+            name=name,
+            proxy_type=proxy_type,
+            host=host,
+            port=port,
+            username=username,
+            password=password,
+            rdns=rdns,
+        )
+        with self._database.session() as session:
+            session.add(record)
+            session.commit()
+            session.refresh(record)
+            return record
+
+    def update_proxy(
+        self,
+        proxy_id: int,
+        name: str | None = None,
+        proxy_type: str | None = None,
+        host: str | None = None,
+        port: int | None = None,
+        username: str | None = None,
+        password: str | None = None,
+        rdns: bool | None = None,
+        is_active: bool | None = None,
+    ) -> ProxyRecord | None:
+        """Update the provided fields of a proxy record.
+
+        Args:
+            proxy_id: Database ID of the proxy to update.
+            name: Optional replacement name.
+            proxy_type: Optional replacement protocol identifier.
+            host: Optional replacement host.
+            port: Optional replacement port.
+            username: Optional replacement protected username.
+            password: Optional replacement protected password.
+            rdns: Optional remote-DNS setting.
+            is_active: Optional enabled state.
+
+        Returns:
+            The updated record, or ``None`` if the proxy does not exist.
+        """
+        with self._database.session() as session:
+            record = session.get(ProxyRecord, proxy_id)
+            if record is None:
+                return None
+            if name is not None:
+                record.name = name
+            if proxy_type is not None:
+                record.proxy_type = proxy_type
+            if host is not None:
+                record.host = host
+            if port is not None:
+                record.port = port
+            if username is not None:
+                record.username = username
+            if password is not None:
+                record.password = password
+            if rdns is not None:
+                record.rdns = rdns
+            if is_active is not None:
+                record.is_active = is_active
+            session.commit()
+            session.refresh(record)
+            return record
