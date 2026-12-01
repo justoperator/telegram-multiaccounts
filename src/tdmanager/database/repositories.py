@@ -441,3 +441,153 @@ class ProxyRepository:
             session.commit()
             session.refresh(record)
             return record
+
+    def delete_proxy(self, proxy_id: int) -> bool:
+        """Delete a proxy and its profile assignment rows.
+
+        Args:
+            proxy_id: Database ID of the proxy to delete.
+
+        Returns:
+            ``True`` if the proxy existed and was deleted.
+        """
+        with self._database.session() as session:
+            record = session.get(ProxyRecord, proxy_id)
+            if record is None:
+                return False
+            session.execute(
+                delete(ProfileProxyAssignment).where(
+                    ProfileProxyAssignment.proxy_id == proxy_id
+                )
+            )
+            session.delete(record)
+            session.commit()
+            return True
+
+    def record_test_result(
+        self,
+        proxy_id: int,
+        success: bool,
+        message: str,
+    ) -> None:
+        """Save the latest connectivity-test result for a proxy.
+
+        Args:
+            proxy_id: Database ID of the tested proxy.
+            success: Whether the connectivity test succeeded.
+            message: Non-secret result summary to display in the UI.
+        """
+        with self._database.session() as session:
+            record = session.get(ProxyRecord, proxy_id)
+            if record:
+                record.last_tested_at = datetime.now(timezone.utc)
+                record.test_result = message
+                session.commit()
+
+
+class ProfileProxyAssignmentRepository:
+    """Persist profile-to-proxy selections and their applied-state metadata."""
+
+    def __init__(self, database: Database) -> None:
+        """Create a repository backed by the application database."""
+        self._database = database
+
+    def get_assignment(self, profile_id: int) -> ProfileProxyAssignment | None:
+        """Look up the saved proxy assignment for a profile.
+
+        Args:
+            profile_id: Database ID of the profile.
+
+        Returns:
+            The assignment, or ``None`` if no proxy is assigned.
+        """
+        with self._database.session() as session:
+            return session.scalar(
+                select(ProfileProxyAssignment).where(
+                    ProfileProxyAssignment.profile_id == profile_id
+                )
+            )
+
+    def assign_proxy(
+        self,
+        profile_id: int,
+        proxy_id: int,
+    ) -> ProfileProxyAssignment:
+        """Store or replace a profile's proxy selection.
+
+        Assignments start as not applied. The caller is responsible for
+        validating the referenced profile and proxy before saving.
+
+        Args:
+            profile_id: Database ID of the profile.
+            proxy_id: Database ID of the selected proxy.
+
+        Returns:
+            The saved assignment record.
+        """
+        with self._database.session() as session:
+            existing = session.scalar(
+                select(ProfileProxyAssignment).where(
+                    ProfileProxyAssignment.profile_id == profile_id
+                )
+            )
+            if existing:
+                existing.proxy_id = proxy_id
+                existing.applied = False
+                existing.applied_at = None
+            else:
+                existing = ProfileProxyAssignment(
+                    profile_id=profile_id,
+                    proxy_id=proxy_id,
+                )
+                session.add(existing)
+            session.commit()
+            session.refresh(existing)
+            return existing
+
+    def remove_assignment(self, profile_id: int) -> bool:
+        """Remove a profile's saved proxy selection.
+
+        Args:
+            profile_id: Database ID of the profile.
+
+        Returns:
+            ``True`` if an assignment was removed; otherwise, ``False``.
+        """
+        with self._database.session() as session:
+            record = session.scalar(
+                select(ProfileProxyAssignment).where(
+                    ProfileProxyAssignment.profile_id == profile_id
+                )
+            )
+            if record is None:
+                return False
+            session.delete(record)
+            session.commit()
+            return True
+
+    def mark_applied(self, profile_id: int) -> None:
+        """Record that a profile proxy has been applied to Telegram Desktop.
+
+        Args:
+            profile_id: Database ID of the profile whose assignment was applied.
+        """
+        with self._database.session() as session:
+            record = session.scalar(
+                select(ProfileProxyAssignment).where(
+                    ProfileProxyAssignment.profile_id == profile_id
+                )
+            )
+            if record:
+                record.applied = True
+                record.applied_at = datetime.now(timezone.utc)
+                session.commit()
+
+    def list_assignments(self) -> Sequence[ProfileProxyAssignment]:
+        """Return every saved profile-to-proxy assignment.
+
+        Returns:
+            All assignment records.
+        """
+        with self._database.session() as session:
+            return list(session.scalars(select(ProfileProxyAssignment)))
