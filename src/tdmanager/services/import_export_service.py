@@ -147,3 +147,149 @@ class ImportExportService:
                     raise ValueError(f"Unsafe path in ZIP archive: {member.filename}")
 
                 archive.extract(member, destination_path)
+
+    def _archive_directory(self, source_dir: str, output_path: str) -> str:
+        """Archive a directory to a ZIP file."""
+        output = Path(output_path)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        descriptor, temporary_name = tempfile.mkstemp(
+            prefix=f".{output.name}.",
+            suffix=".tmp",
+            dir=output.parent,
+        )
+        os.close(descriptor)
+        temporary = Path(temporary_name)
+        try:
+            with zipfile.ZipFile(
+                temporary,
+                "w",
+                compression=zipfile.ZIP_DEFLATED,
+            ) as archive:
+                source = Path(source_dir)
+                for file_path in source.rglob("*"):
+                    if not file_path.is_file():
+                        continue
+                    archive.write(
+                        file_path,
+                        file_path.relative_to(source),
+                    )
+            os.replace(temporary, output)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+        return str(output)
+
+    def _unique_profile_path(self, target: Path, display_name: str) -> Path:
+        """Choose a safe, unused directory name under the configured storage."""
+        base_name = re.sub(r"[^A-Za-z0-9._-]+", "_", display_name.strip()).strip(" ._")
+        if not base_name or base_name.upper() in {
+            "CON",
+            "PRN",
+            "AUX",
+            "NUL",
+            *(f"COM{index}" for index in range(1, 10)),
+            *(f"LPT{index}" for index in range(1, 10)),
+        }:
+            base_name = "profile"
+        candidate = target / base_name
+        suffix = 1
+        while candidate.exists():
+            candidate = target / f"{base_name}_{suffix}"
+            suffix += 1
+        return candidate
+
+    def _publish_profile(
+        self,
+        tdata_dir: Path,
+        display_name: str,
+        target_dir: str | None,
+    ) -> ProfileRecord:
+        """Stage, validate, and atomically register a managed profile copy."""
+        if not display_name.strip():
+            raise ValueError("A profile name is required.")
+        if target_dir is not None:
+            target = Path(target_dir).expanduser().resolve()
+        elif self._storage_directory is not None:
+            target = self._storage_directory
+        else:
+            raise ValueError("Set the profile storage directory in Settings.")
+        target.mkdir(parents=True, exist_ok=True)
+
+        with tempfile.TemporaryDirectory(
+            prefix=".profile-stage-",
+            dir=target,
+        ) as temporary_dir:
+            staged_profile = Path(temporary_dir) / "profile"
+            staged_tdata = staged_profile / "tdata"
+            staged_profile.mkdir()
+            shutil.copytree(tdata_dir, staged_tdata)
+            self._validate_tdata(str(staged_tdata))
+
+            final_directory = self._unique_profile_path(target, display_name)
+            os.replace(staged_profile, final_directory)
+            profile: ProfileRecord | None = None
+            try:
+                profile = self._profile_repo.add_profile(
+                    display_name.strip(), str(final_directory)
+                )
+                final_tdesktop = self._validate_tdata(str(final_directory / "tdata"))
+                for td_account in final_tdesktop.accounts:
+                    telegram_id = getattr(
+                        td_account,
+                        "UserId",
+                        getattr(td_account, "id", None),
+                    )
+                    if not isinstance(telegram_id, int) or telegram_id <= 0:
+                        raise ValueError("An account's Telegram ID could not be read.")
+                    self._account_repo.upsert_account(
+                        AccountRecord(
+                            profile_id=profile.id,
+                            telegram_id=telegram_id,
+                            first_name=None,
+                            last_name=None,
+                            username=None,
+                            phone_number=None,
+                            avatar_path=None,
+                            status="Unknown",
+                        )
+                    )
+            except Exception:
+                if profile is not None:
+                    self._account_repo.delete_accounts_for_profile(profile.id)
+                    self._profile_repo.remove_profile(profile.id)
+                shutil.rmtree(final_directory, ignore_errors=False)
+                raise
+            if profile is None:
+                raise RuntimeError("The profile could not be registered.")
+        return profile
+
+    def _load_tdesktop(self, tdata_dir: str) -> TDesktop:
+        """Load and validate a TDesktop instance."""
+        tdesktop = TDesktop(tdata_dir)
+        if not tdesktop.isLoaded():
+            raise ValueError(f"Failed to load Telegram Desktop TData: {tdata_dir}")
+        if not tdesktop.accounts:
+            raise ValueError(f"No Telegram accounts found in TData: {tdata_dir}")
+        return tdesktop
+
+    def _validate_tdata(
+        self,
+        tdata_dir: str,
+        expected_accounts: int | None = None,
+    ) -> TDesktop:
+        """Validate a tdata directory."""
+        loaded = TDesktop(tdata_dir)
+        if not loaded.isLoaded():
+            raise ValueError("Generated TData could not be loaded")
+
+        actual_accounts = len(loaded.accounts)
+        if actual_accounts == 0:
+            raise ValueError("Generated TData contains no accounts")
+
+        if expected_accounts is not None and actual_accounts != expected_accounts:
+            raise ValueError(
+                f"Generated TData account count mismatch: "
+                f"expected {expected_accounts}, got {actual_accounts}"
+            )
+
+        return loaded

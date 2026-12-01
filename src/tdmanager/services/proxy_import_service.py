@@ -95,3 +95,134 @@ class ProxyImportService:
             except ValueError as error:
                 errors.append(f"Line {line_number}: {error}")
         return self._require_results(proxies, errors)
+
+    def _parse_curl_or_url(self, value: str) -> ProxyDefinition:
+        """Parse a proxy URL, address tuple, or curl proxy option."""
+        tokens = shlex.split(value, posix=True)
+        proxy_value: str | None = None
+        credentials: str | None = None
+        index = 0
+        while index < len(tokens):
+            token = tokens[index]
+            if token in {"-x", "--proxy"} and index + 1 < len(tokens):
+                index += 1
+                proxy_value = tokens[index]
+            elif token.startswith("--proxy="):
+                proxy_value = token.partition("=")[2]
+            elif token in {"-U", "--proxy-user"} and index + 1 < len(tokens):
+                index += 1
+                credentials = tokens[index]
+            elif token.startswith("--proxy-user="):
+                credentials = token.partition("=")[2]
+            index += 1
+
+        if proxy_value is not None:
+            proxy = self._parse_url(proxy_value, default_type="http")
+            if credentials is not None:
+                proxy = self._with_credentials(proxy, credentials)
+            return proxy
+
+        if value.lstrip().lower().startswith("curl "):
+            raise ValueError("The cURL command must include -x or --proxy.")
+        return self._parse_url(value)
+
+    def _parse_url(
+        self,
+        value: str,
+        *,
+        default_type: str = "socks5",
+        name: str | None = None,
+    ) -> ProxyDefinition:
+        """Parse a URL or host:port[:username:password] proxy value."""
+        value = value.strip().strip("\"'")
+        if not value:
+            raise ValueError("Proxy address is empty.")
+        if "://" not in value:
+            parts = value.split(":")
+            if len(parts) == 4 and parts[1].isdigit():
+                host, port, username, password = parts
+                return self._definition(
+                    host,
+                    port,
+                    default_type,
+                    username=username,
+                    password=password,
+                    name=name,
+                )
+            value = f"{default_type}://{value}"
+
+        try:
+            parsed = urlsplit(value)
+            host = parsed.hostname
+            port = parsed.port
+        except ValueError as error:
+            raise ValueError("Proxy URL has an invalid host or port.") from error
+        if not host or port is None:
+            raise ValueError("Proxy URL must include a host and port.")
+
+        proxy_type = _TYPE_ALIASES.get(parsed.scheme.lower())
+        if proxy_type is None:
+            raise ValueError(f"Unsupported proxy type: {parsed.scheme}.")
+        username = unquote(parsed.username) if parsed.username else None
+        password = unquote(parsed.password) if parsed.password else None
+        return self._definition(
+            host,
+            str(port),
+            proxy_type,
+            username=username,
+            password=password,
+            name=name,
+            rdns=parsed.scheme.lower() in {"socks5", "socks5h", "socks4", "socks4a"},
+        )
+
+    def _parse_csv(self, contents: str) -> list[ProxyDefinition]:
+        """Parse CSV with headers or host,port,user,password rows."""
+        sample = contents[:2048]
+        try:
+            dialect = csv.Sniffer().sniff(sample, delimiters=",;\t")
+        except csv.Error:
+            dialect = csv.excel
+        rows = list(csv.reader(io.StringIO(contents), dialect))
+        rows = [row for row in rows if any(cell.strip() for cell in row)]
+        if not rows:
+            raise ValueError("The CSV file contains no proxy rows.")
+
+        first_keys = {self._normalize_key(cell) for cell in rows[0]}
+        has_header = any(
+            first_keys.intersection(aliases) for aliases in _FIELD_ALIASES.values()
+        )
+        if has_header:
+            headers = [self._normalize_key(cell) for cell in rows.pop(0)]
+            proxies = []
+            errors = []
+            for row_number, row in enumerate(rows, start=2):
+                fields = dict(zip(headers, row, strict=False))
+                try:
+                    proxies.append(self._from_fields(fields))
+                except ValueError as error:
+                    errors.append(f"Row {row_number}: {error}")
+            return self._require_results(proxies, errors)
+
+        proxies = []
+        errors = []
+        for row_number, row in enumerate(rows, start=1):
+            try:
+                values = [cell.strip() for cell in row]
+                if values and values[0].lower() in _TYPE_ALIASES:
+                    values = values + [""] * (5 - len(values))
+                    proxy_type, host, port, username, password = values[:5]
+                else:
+                    values = values + [""] * (5 - len(values))
+                    host, port, username, password, proxy_type = values[:5]
+                proxies.append(
+                    self._definition(
+                        host,
+                        port,
+                        proxy_type or "socks5",
+                        username=username or None,
+                        password=password or None,
+                    )
+                )
+            except ValueError as error:
+                errors.append(f"Row {row_number}: {error}")
+        return self._require_results(proxies, errors)
