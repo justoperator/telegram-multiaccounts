@@ -293,3 +293,140 @@ class ImportExportService:
             )
 
         return loaded
+
+    def import_profile(
+        self,
+        source_path: str,
+        display_name: str,
+        target_dir: str | None = None,
+    ) -> ProfileRecord:
+        """Import a TData profile directory or ZIP archive into managed storage.
+
+        The source is extracted or inspected, validated, copied into a staging
+        directory, and registered only after validation. The source is not
+        modified.
+
+        Args:
+            source_path: Path to a directory or ZIP archive containing TData.
+            display_name: Name shown for the imported profile.
+            target_dir: Optional destination overriding configured storage.
+
+        Returns:
+            The registered profile record.
+
+        Raises:
+            FileNotFoundError: If a referenced ZIP archive is missing.
+            OSError: If source or destination files cannot be read or written.
+            RuntimeError: If the source belongs to a profile that is running.
+            ValueError: If the source is invalid, unsafe, or contains no valid
+                TData profile.
+        """
+        source = Path(source_path).expanduser().resolve()
+
+        if not source.exists():
+            raise ValueError("Source path does not exist")
+
+        # Determine if it's a ZIP or directory
+        if source.is_file() and source.suffix.lower() == ".zip":
+            # Extract to temp, then process
+            with tempfile.TemporaryDirectory(prefix="import_tdata_") as temp_dir:
+                self._extract_zip_safe(str(source), temp_dir)
+                tdata_dir = self._find_tdata_dir(temp_dir)
+                if not tdata_dir:
+                    raise ValueError("No valid tdata directory found in archive")
+                return self._import_from_tdata_dir(tdata_dir, display_name, target_dir)
+        else:
+            # Directory - find tdata
+            tdata_dir = self._find_tdata_dir(str(source))
+            if not tdata_dir:
+                raise ValueError("No valid tdata directory found")
+            return self._import_from_tdata_dir(tdata_dir, display_name, target_dir)
+
+    def _import_from_tdata_dir(
+        self,
+        tdata_dir: str,
+        display_name: str,
+        target_dir: str | None = None,
+    ) -> ProfileRecord:
+        """Import a profile from a validated tdata directory."""
+        # Validate the tdata
+        tdesktop = self._validate_tdata(tdata_dir)
+        account_count = len(tdesktop.accounts)
+        logger.info("Importing profile with %d accounts", account_count)
+        source_profile = self._profile_repo.get_profile_by_path(
+            str(Path(tdata_dir).resolve().parent)
+        )
+        if source_profile is not None:
+            self._ensure_stopped([source_profile.id])
+
+        return self._publish_profile(Path(tdata_dir), display_name, target_dir)
+
+    def export_profile(
+        self,
+        profile_id: int,
+        output_path: str,
+        include_secrets: bool = True,
+    ) -> str:
+        """Write a profile ZIP archive or an archive containing metadata only.
+
+        Full exports include TData authorization material. Metadata-only exports
+        contain account information but omit the TData directory.
+
+        Args:
+            profile_id: Database ID of the profile to export.
+            output_path: Destination path for the ZIP archive.
+            include_secrets: Include the sensitive TData directory when true.
+
+        Returns:
+            The destination archive path.
+
+        Raises:
+            LookupError: If the profile is not registered.
+            OSError: If the profile or destination cannot be accessed.
+            RuntimeError: If the profile is in use by Telegram Desktop.
+            ValueError: If the profile is not a valid TData profile.
+        """
+        profile = self._profile_repo.get_profile(profile_id)
+        if not profile:
+            raise LookupError("Profile not found")
+        self._require_tdata_profiles([profile])
+        self._ensure_stopped([profile_id])
+
+        storage_path = Path(profile.storage_path)
+        tdata_path = storage_path / "tdata"
+        if not tdata_path.is_dir():
+            raise ValueError("Profile tdata directory not found")
+
+        if not include_secrets:
+            # Export only metadata
+            with tempfile.TemporaryDirectory(prefix="export_meta_") as temp_dir:
+                meta_dir = Path(temp_dir) / "metadata"
+                meta_dir.mkdir()
+
+                # Write account info
+                accounts = self._account_repo.list_accounts(profile_id)
+                import json
+
+                meta_file = meta_dir / "accounts.json"
+                meta_file.write_text(
+                    json.dumps(
+                        [
+                            {
+                                "telegram_id": a.telegram_id,
+                                "first_name": a.first_name,
+                                "last_name": a.last_name,
+                                "username": a.username,
+                                "phone_number": a.phone_number,
+                                "status": a.status,
+                            }
+                            for a in accounts
+                        ],
+                        indent=2,
+                        ensure_ascii=False,
+                    )
+                )
+
+                return self._archive_directory(str(meta_dir), output_path)
+
+        # Full export with tdata
+        return self._archive_directory(str(tdata_path.parent), output_path)

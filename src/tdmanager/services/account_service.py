@@ -206,3 +206,68 @@ class AccountService:
         account.last_checked_at = datetime.now(timezone.utc)
 
         return self._account_repo.upsert_account(account)
+
+    async def refresh_all_accounts(
+        self,
+        profile_id: int,
+        proxy_config: tuple | None = None,
+    ) -> Sequence[AccountRecord]:
+        """Refresh every stored account belonging to one profile.
+
+        Args:
+            profile_id: Database ID of the profile whose accounts are refreshed.
+            proxy_config: Optional Telethon-compatible proxy configuration shared
+                by the refresh requests.
+
+        Returns:
+            Account records that were successfully found and saved.
+        """
+        accounts = self._account_repo.list_accounts(profile_id)
+        results = []
+
+        for account in accounts:
+            refreshed = await self.refresh_account_details(account.id, proxy_config)
+            if refreshed:
+                results.append(refreshed)
+
+        return results
+
+    def get_account(self, account_id: int) -> AccountRecord | None:
+        """Return one account by its database ID.
+
+        Args:
+            account_id: Database ID of the account.
+
+        Returns:
+            The account record, or ``None`` if no record has that ID.
+        """
+        return self._account_repo.get_account(account_id)
+
+    def list_accounts(self, profile_id: int | None = None) -> Sequence[AccountRecord]:
+        """List stored accounts, optionally restricted to one profile.
+
+        Args:
+            profile_id: Optional database ID of the profile to filter by.
+
+        Returns:
+            Matching account records.
+        """
+        return self._account_repo.list_accounts(profile_id)
+
+    def search_accounts(
+        self,
+        query: str,
+        profile_id: int | None = None,
+    ) -> Sequence[AccountRecord]:
+        """Search account metadata across the supported account fields.
+
+        Args:
+            query: Text to match against names, username, phone number, or
+                Telegram ID.
+            profile_id: Optional database ID restricting the search to one
+                profile.
+
+        Returns:
+            Matching account records.
+        """
+        return self._account_repo.search_accounts(query, profile_id)

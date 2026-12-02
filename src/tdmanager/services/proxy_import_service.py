@@ -226,3 +226,77 @@ class ProxyImportService:
             except ValueError as error:
                 errors.append(f"Row {row_number}: {error}")
         return self._require_results(proxies, errors)
+
+    def _parse_json(self, contents: str) -> list[ProxyDefinition]:
+        """Parse JSON arrays/objects and simple lists of proxy strings."""
+        try:
+            data = json.loads(contents)
+        except json.JSONDecodeError as error:
+            raise ValueError(f"Invalid JSON at line {error.lineno}.") from error
+
+        proxies: list[ProxyDefinition] = []
+        errors: list[str] = []
+
+        def visit(value: object, name: str | None = None) -> None:
+            if isinstance(value, str):
+                try:
+                    proxies.append(self._parse_url(value, name=name))
+                except ValueError as error:
+                    errors.append(str(error))
+                return
+            if isinstance(value, list):
+                for item in value:
+                    visit(item)
+                return
+            if not isinstance(value, dict):
+                return
+
+            fields = {
+                self._normalize_key(str(key)): item for key, item in value.items()
+            }
+            if self._has_host_and_port(fields):
+                try:
+                    proxies.append(self._from_fields(fields, name=name))
+                except ValueError as error:
+                    errors.append(str(error))
+                return
+
+            for key, item in value.items():
+                key_text = str(key)
+                if key_text.lower() in {"proxies", "proxy", "servers", "items", "data"}:
+                    visit(item)
+                elif isinstance(item, (dict, list, str)):
+                    visit(item, key_text)
+
+        visit(data)
+        return self._require_results(proxies, errors)
+
+    def _parse_xml(self, contents: str) -> list[ProxyDefinition]:
+        """Parse XML records with common host/port field names."""
+        if re.search(r"<!DOCTYPE|<!ENTITY", contents, re.IGNORECASE):
+            raise ValueError("XML DTD and entity declarations are not allowed.")
+        try:
+            root = ET.fromstring(contents)
+        except ET.ParseError as error:
+            raise ValueError(f"Invalid XML: {error}.") from error
+
+        proxies: list[ProxyDefinition] = []
+        errors: list[str] = []
+        for element in root.iter():
+            fields = {
+                self._normalize_key(key): value for key, value in element.attrib.items()
+            }
+            for child in list(element):
+                if child.text:
+                    fields[self._normalize_key(child.tag)] = child.text.strip()
+            if self._has_host_and_port(fields):
+                try:
+                    proxies.append(self._from_fields(fields))
+                except ValueError as error:
+                    errors.append(str(error))
+            elif not list(element) and element.text and element.text.strip():
+                try:
+                    proxies.append(self._parse_url(element.text.strip()))
+                except ValueError:
+                    continue
+        return self._require_results(proxies, errors)
