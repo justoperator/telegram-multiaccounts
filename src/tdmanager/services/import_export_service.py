@@ -430,3 +430,193 @@ class ImportExportService:
 
         # Full export with tdata
         return self._archive_directory(str(tdata_path.parent), output_path)
+
+    async def merge_profiles(
+        self,
+        profile_ids: list[int],
+        output_name: str,
+        target_dir: str | None = None,
+    ) -> ProfileRecord:
+        """Merge two or more TData profiles into a new managed profile.
+
+        Source profiles remain unchanged. The resulting profile is validated
+        before registration, and the current implementation limits the merged
+        profile to three distinct accounts.
+
+        Args:
+            profile_ids: Database IDs of source profiles to merge.
+            output_name: Display name for the created profile.
+            target_dir: Optional destination overriding configured storage.
+
+        Returns:
+            The registered merged profile.
+
+        Raises:
+            LookupError: If a source profile is missing.
+            OSError: If profile files cannot be read or written.
+            RuntimeError: If any source profile is running or generated TData
+                cannot be saved.
+            ValueError: If fewer than two profiles are selected, a source is not
+                TData, or the result exceeds the supported account count.
+        """
+        if len(profile_ids) < 2:
+            raise ValueError("At least 2 profiles required for merge")
+        self._ensure_stopped(profile_ids)
+
+        profiles = []
+        for pid in profile_ids:
+            profile = self._profile_repo.get_profile(pid)
+            if not profile:
+                raise LookupError(f"Profile {pid} not found")
+            profiles.append(profile)
+        self._require_tdata_profiles(profiles)
+
+        desktops: list[tuple[ProfileRecord, TDesktop]] = []
+        account_ids: set[int] = set()
+        for profile in profiles:
+            profile_tdata = Path(profile.storage_path) / "tdata"
+            desktop = TDesktop(str(profile_tdata))
+            if not desktop.isLoaded():
+                raise ValueError(f"TData for profile {profile.id} could not be loaded")
+            desktops.append((profile, desktop))
+            account_ids.update(
+                self._account_telegram_id(account) for account in desktop.accounts
+            )
+
+        if len(account_ids) > MAX_MERGED_ACCOUNTS:
+            raise ValueError(
+                "A merged session cannot contain more than "
+                f"{MAX_MERGED_ACCOUNTS} accounts."
+            )
+
+        with tempfile.TemporaryDirectory(prefix="merge_tdata_") as work_dir:
+            tdata_target = Path(work_dir) / "tdata"
+            tdata_target.mkdir(parents=True, exist_ok=True)
+            merged = desktops[0][1]
+            merged_ids = {
+                self._account_telegram_id(account) for account in merged.accounts
+            }
+
+            for profile, desktop in desktops[1:]:
+                logger.info(
+                    "Loaded TData for profile %d: %d account(s)",
+                    profile.id,
+                    desktop.accountsCount,
+                )
+                for source_account in desktop.accounts:
+                    telegram_id = self._account_telegram_id(source_account)
+                    if telegram_id in merged_ids:
+                        continue
+                    self._copy_account(source_account, merged)
+                    merged_ids.add(telegram_id)
+
+            logger.info("Final accounts in memory: %d", merged.accountsCount)
+
+            # Save merged tdata
+            saved = merged.SaveTData(str(tdata_target))
+            if not saved:
+                raise RuntimeError("SaveTData returned False")
+
+            # Validate
+            self._validate_tdata(
+                str(tdata_target), expected_accounts=merged.accountsCount
+            )
+
+            return self._publish_profile(tdata_target, output_name, target_dir)
+
+    def split_profile(
+        self,
+        profile_id: int,
+        output_dir: str,
+    ) -> Sequence[ProfileRecord]:
+        """Create a separate TData profile for each account in one profile.
+
+        The source profile is preserved. If creating any output fails, profiles
+        created earlier in this operation are removed.
+
+        Args:
+            profile_id: Database ID of the TData profile to split.
+            output_dir: Destination directory for the new profiles.
+
+        Returns:
+            The registered profile records created by the split.
+
+        Raises:
+            LookupError: If the source profile is missing.
+            OSError: If profile files cannot be read or written.
+            RuntimeError: If the source profile is running or a generated profile
+                cannot be saved.
+            ValueError: If the source is not TData or has at most one account.
+        """
+        profile = self._profile_repo.get_profile(profile_id)
+        if not profile:
+            raise LookupError("Profile not found")
+        self._require_tdata_profiles([profile])
+        self._ensure_stopped([profile_id])
+
+        storage_path = Path(profile.storage_path)
+        tdata_path = storage_path / "tdata"
+        if not tdata_path.is_dir():
+            raise ValueError("Profile tdata directory not found")
+
+        original_tdesk = TDesktop(str(tdata_path))
+        if not original_tdesk.isLoaded():
+            raise ValueError("Profile tdata could not be loaded.")
+        accounts_count = len(original_tdesk.accounts)
+
+        if accounts_count <= 1:
+            raise ValueError("Profile has 1 or fewer accounts, nothing to split")
+
+        output_path = Path(output_dir).expanduser().resolve()
+        output_path.mkdir(parents=True, exist_ok=True)
+        created_profiles: list[ProfileRecord] = []
+
+        try:
+            for index, source_account in enumerate(original_tdesk.accounts):
+                with tempfile.TemporaryDirectory(prefix="split-account-") as temp_dir:
+                    split_tdata = Path(temp_dir) / "tdata"
+                    split_tdata.mkdir()
+                    split_desktop = TDesktop(api=API.TelegramDesktop)
+                    self._copy_account(source_account, split_desktop)
+                    if not split_desktop.SaveTData(str(split_tdata)):
+                        raise RuntimeError(
+                            "Telegram Desktop failed to save split data."
+                        )
+                    self._validate_tdata(str(split_tdata), expected_accounts=1)
+                    account_id = getattr(source_account, "id", index)
+                    created_profiles.append(
+                        self._publish_profile(
+                            split_tdata,
+                            f"{profile.display_name}_{account_id}",
+                            str(output_path),
+                        )
+                    )
+        except Exception:
+            for created in reversed(created_profiles):
+                self._account_repo.delete_accounts_for_profile(created.id)
+                self._profile_repo.remove_profile(created.id)
+                shutil.rmtree(created.storage_path, ignore_errors=False)
+            raise
+
+        return created_profiles
+
+    @staticmethod
+    def _account_telegram_id(account: object) -> int:
+        """Return a validated Telegram ID from an opentele2 account."""
+        telegram_id = getattr(account, "UserId", getattr(account, "id", None))
+        if not isinstance(telegram_id, int) or telegram_id <= 0:
+            raise ValueError("The account's Telegram ID could not be read.")
+        return telegram_id
+
+    @staticmethod
+    def _copy_account(
+        source_account: object,
+        target_tdesktop: TDesktop,
+    ) -> None:
+        """Copy one loaded account through opentele2's account-container API."""
+        telegram_id = getattr(source_account, "UserId", None)
+        auth_key = getattr(source_account, "authKey", None)
+        api = getattr(source_account, "api", API.TelegramDesktop)
+        if not isinstance(telegram_id, int) or telegram_id <= 0 or auth_key is None:
+            raise ValueError("The selected account's authorization could not be read.")
+        target_tdesktop._addAccount(telegram_id, auth_key, api)

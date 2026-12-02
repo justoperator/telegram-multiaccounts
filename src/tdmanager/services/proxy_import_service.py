@@ -300,3 +300,117 @@ class ProxyImportService:
                 except ValueError:
                     continue
         return self._require_results(proxies, errors)
+
+    def _from_fields(
+        self,
+        fields: dict[str, object],
+        *,
+        name: str | None = None,
+    ) -> ProxyDefinition:
+        """Normalize a record with common proxy field aliases."""
+        normalized = {
+            self._normalize_key(key): str(value).strip()
+            for key, value in fields.items()
+            if value is not None
+        }
+        url = self._field(normalized, "url")
+        if url:
+            return self._parse_url(url, name=name or self._field(normalized, "name"))
+        host = self._field(normalized, "host")
+        port = self._field(normalized, "port")
+        proxy_type = self._field(normalized, "type") or "socks5"
+        return self._definition(
+            host,
+            port,
+            proxy_type,
+            username=self._field(normalized, "username") or None,
+            password=self._field(normalized, "password") or None,
+            name=name or self._field(normalized, "name"),
+        )
+
+    def _definition(
+        self,
+        host: str,
+        port: str,
+        proxy_type: str,
+        *,
+        username: str | None = None,
+        password: str | None = None,
+        name: str | None = None,
+        rdns: bool = True,
+    ) -> ProxyDefinition:
+        """Validate normalized values before they reach persistence."""
+        host = host.strip()
+        proxy_type = _TYPE_ALIASES.get(proxy_type.strip().lower(), "")
+        try:
+            port_number = int(port)
+        except (TypeError, ValueError) as error:
+            raise ValueError("Proxy port must be an integer.") from error
+        if not host:
+            raise ValueError("Proxy host is required.")
+        if not proxy_type:
+            raise ValueError("Unsupported proxy type.")
+        if not 1 <= port_number <= 65535:
+            raise ValueError("Proxy port must be between 1 and 65535.")
+        return ProxyDefinition(
+            name=(name or f"{host}:{port_number}").strip(),
+            proxy_type=proxy_type,
+            host=host,
+            port=port_number,
+            username=username,
+            password=password,
+            rdns=rdns,
+        )
+
+    @staticmethod
+    def _with_credentials(
+        proxy: ProxyDefinition,
+        credentials: str,
+    ) -> ProxyDefinition:
+        """Override URL credentials with cURL's explicit proxy-user value."""
+        username, separator, password = credentials.partition(":")
+        if not separator:
+            password = ""
+        return ProxyDefinition(
+            name=proxy.name,
+            proxy_type=proxy.proxy_type,
+            host=proxy.host,
+            port=proxy.port,
+            username=unquote(username) or None,
+            password=unquote(password) or None,
+            rdns=proxy.rdns,
+        )
+
+    @staticmethod
+    def _normalize_key(value: str) -> str:
+        """Normalize field names across XML, CSV, and JSON variants."""
+        return re.sub(r"[^a-z0-9]", "", value.lower().split("}")[-1])
+
+    @classmethod
+    def _field(cls, fields: dict[str, str], field: str) -> str:
+        """Return the first recognized alias for a normalized field."""
+        for alias in _FIELD_ALIASES[field]:
+            value = fields.get(alias)
+            if value:
+                return value
+        return ""
+
+    @classmethod
+    def _has_host_and_port(cls, fields: dict[str, object]) -> bool:
+        """Check whether a normalized record provides host and port."""
+        keys = set(fields)
+        return bool(
+            keys.intersection(_FIELD_ALIASES["host"])
+            and keys.intersection(_FIELD_ALIASES["port"])
+        )
+
+    @staticmethod
+    def _require_results(
+        proxies: list[ProxyDefinition],
+        errors: list[str],
+    ) -> list[ProxyDefinition]:
+        """Return valid records or report why no records could be imported."""
+        if proxies:
+            return proxies
+        detail = errors[0] if errors else "No supported proxy records were found."
+        raise ValueError(detail)
