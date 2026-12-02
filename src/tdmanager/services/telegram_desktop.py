@@ -41,3 +41,66 @@ class TelegramDesktopService:
         if not path.is_file() or path.name.casefold() != "telegram.exe":
             raise ValueError("The Telegram Desktop executable path is not a file.")
         self._executable_path = str(path.resolve())
+
+    def register_profile(
+        self,
+        selected_path: str,
+        display_name: str | None = None,
+    ) -> ProfileRecord:
+        """Register an existing Telegram profile without copying its files."""
+        if not selected_path.strip():
+            raise ValueError("Select a Telegram profile directory.")
+        selected = Path(selected_path).expanduser()
+        if not selected.exists():
+            raise ValueError("The selected folder does not exist.")
+        selected = selected.resolve()
+        if not selected.is_dir():
+            raise ValueError("Select a Telegram profile directory.")
+
+        work_directory = (
+            selected.parent if selected.name.casefold() == "tdata" else selected
+        )
+        tdata_directory = (
+            selected if selected.name.casefold() == "tdata" else selected / "tdata"
+        )
+        if not tdata_directory.is_dir() or not any(
+            (tdata_directory / key_file).is_file() for key_file in TDATA_KEY_FILES
+        ):
+            raise ValueError("The selected directory is not a Telegram profile.")
+
+        name = (display_name or work_directory.name).strip()
+        if not name:
+            raise ValueError("A profile name is required.")
+        work_directory_text = str(work_directory)
+        if any(
+            profile.storage_path == work_directory_text
+            for profile in self._profiles.list_profiles()
+        ):
+            raise ValueError("This profile is already registered.")
+        return self._profiles.add_profile(name, work_directory_text)
+
+    def rename_profile(self, profile_id: int, display_name: str) -> None:
+        """Rename a registered profile without changing its files."""
+        name = display_name.strip()
+        if not name:
+            raise ValueError("A profile name is required.")
+        self._profiles.rename_profile(profile_id, name)
+
+    def remove_profile(self, profile_id: int) -> None:
+        """Unregister a profile while preserving its on-disk files."""
+        if self.is_running(profile_id):
+            raise RuntimeError("Close Telegram Desktop before unlinking this session.")
+        self._profiles.remove_profile(profile_id)
+
+    def is_running(self, profile_id: int) -> bool:
+        """Return whether this application still owns a live process."""
+        process = self._processes.get(profile_id)
+        if process is None:
+            return False
+        if process.poll() is not None:
+            del self._processes[profile_id]
+            bridge = self._proxy_bridges.pop(profile_id, None)
+            if bridge is not None:
+                bridge.close()
+            return False
+        return True
