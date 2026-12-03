@@ -104,3 +104,61 @@ class TelegramDesktopService:
                 bridge.close()
             return False
         return True
+
+    def launch(
+        self,
+        profile: ProfileRecord,
+        proxy_config: ProxyConfig | None = None,
+    ) -> int:
+        """Launch a profile, optionally routing Telegram Desktop through a bridge."""
+        if profile.source_type != PROFILE_SOURCE_TDATA:
+            raise ValueError(
+                "Only Telegram Desktop TData profiles can be launched "
+                "by Telegram Desktop."
+            )
+        if self.is_running(profile.id):
+            raise RuntimeError("This profile is already running.")
+        if not self._executable_path:
+            raise ValueError("Set the Telegram Desktop executable path in Settings.")
+
+        executable = Path(self._executable_path).expanduser()
+        working_directory = Path(profile.storage_path)
+        if not executable.exists():
+            raise ValueError("The Telegram Desktop executable was not found.")
+        if not working_directory.exists():
+            raise ValueError("The registered profile directory no longer exists.")
+        executable = executable.resolve()
+        working_directory = working_directory.resolve()
+        if not executable.is_file():
+            raise ValueError("The Telegram Desktop executable path is not a file.")
+        if not working_directory.is_dir():
+            raise ValueError("The registered profile directory no longer exists.")
+
+        bridge = (
+            TelegramDesktopProxyBridge(proxy_config, profile.id)
+            if proxy_config is not None
+            else None
+        )
+        arguments = [str(executable), "-workdir", str(working_directory)]
+        if bridge is not None:
+            arguments.extend(["--", bridge.deep_link])
+        try:
+            process = subprocess.Popen(
+                arguments,
+                cwd=str(executable.parent),
+                shell=False,
+            )
+        except (OSError, ValueError):
+            if bridge is not None:
+                bridge.close()
+            raise
+        self._processes[profile.id] = process
+        if bridge is not None:
+            self._proxy_bridges[profile.id] = bridge
+        return process.pid
+
+    def close(self) -> None:
+        """Stop local proxy bridges owned by this service."""
+        for bridge in self._proxy_bridges.values():
+            bridge.close()
+        self._proxy_bridges.clear()

@@ -215,3 +215,113 @@ class ProxyService:
 
         self._assignment_repo.assign_proxy(profile_id, proxy_id)
         return True
+
+    def remove_proxy_from_profile(self, profile_id: int) -> bool:
+        """Remove the saved proxy selection for a profile.
+
+        Args:
+            profile_id: Database ID of the profile.
+
+        Returns:
+            ``True`` if an assignment was removed; otherwise, ``False``.
+        """
+        return self._assignment_repo.remove_assignment(profile_id)
+
+    def get_profile_assignment(
+        self,
+        profile_id: int,
+    ) -> ProfileProxyAssignment | None:
+        """Return the saved proxy assignment for one profile.
+
+        Args:
+            profile_id: Database ID of the profile.
+
+        Returns:
+            The assignment record, or ``None`` if no proxy is assigned.
+        """
+        return self._assignment_repo.get_assignment(profile_id)
+
+    def list_assignments(self) -> Sequence[ProfileProxyAssignment]:
+        """Return all saved profile-to-proxy assignments.
+
+        Returns:
+            The assignment records currently stored in the repository.
+        """
+        return self._assignment_repo.list_assignments()
+
+    def to_telethon_proxy(self, proxy: ProxyRecord) -> tuple:
+        """Convert a proxy record into Telethon's proxy tuple format.
+
+        Args:
+            proxy: Proxy record whose credentials are used for the connection.
+
+        Returns:
+            A tuple containing proxy type, host, port, remote-DNS flag, username,
+            and password.
+
+        Raises:
+            ValueError: If the record has an unsupported proxy type.
+        """
+        type_map = {
+            "socks5": socks.SOCKS5,
+            "socks4": socks.SOCKS4,
+            "http": socks.HTTP,
+        }
+        try:
+            proxy_type = type_map[proxy.proxy_type.lower()]
+        except KeyError as error:
+            raise ValueError(f"Unsupported proxy type: {proxy.proxy_type}") from error
+        return (
+            proxy_type,
+            proxy.host,
+            proxy.port,
+            proxy.rdns,
+            reveal_secret(proxy.username) if proxy.username else None,
+            reveal_secret(proxy.password) if proxy.password else None,
+        )
+
+    async def test_proxy(
+        self,
+        proxy: ProxyRecord,
+        test_url: str = "https://api.telegram.org",
+        timeout: float = 10.0,
+    ) -> tuple[bool, str]:
+        """Check whether an HTTP(S) endpoint is reachable through a proxy.
+
+        This verifies a proxied HTTP(S) connection only; it does not verify that
+        Telegram Desktop is using the proxy.
+
+        Args:
+            proxy: Proxy configuration to test.
+            test_url: HTTP or HTTPS endpoint used for the connectivity check.
+            timeout: Maximum connection time in seconds.
+
+        Returns:
+            A ``(success, message)`` pair suitable for display in the UI.
+
+        Raises:
+            ValueError: If ``test_url`` is invalid or the proxy type is
+                unsupported.
+        """
+        parsed = urlparse(test_url)
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+            raise ValueError("Proxy test URL must use HTTP or HTTPS.")
+        host = parsed.hostname
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+        try:
+            await asyncio.to_thread(
+                self._check_proxy_endpoint,
+                proxy,
+                host,
+                port,
+                parsed.scheme == "https",
+                timeout,
+            )
+        except (OSError, socks.ProxyError, ssl.SSLError, TimeoutError) as error:
+            message = f"Proxy test failed: {type(error).__name__}"
+            self._proxy_repo.record_test_result(proxy.id, False, message)
+            return False, message
+
+        message = f"Proxy connection to {host}:{port} succeeded."
+        self._proxy_repo.record_test_result(proxy.id, True, message)
+        return True, message
