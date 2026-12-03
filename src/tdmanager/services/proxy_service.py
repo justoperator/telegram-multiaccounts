@@ -325,3 +325,101 @@ class ProxyService:
         message = f"Proxy connection to {host}:{port} succeeded."
         self._proxy_repo.record_test_result(proxy.id, True, message)
         return True, message
+
+    def _check_proxy_endpoint(
+        self,
+        proxy: ProxyRecord,
+        host: str,
+        port: int,
+        use_tls: bool,
+        timeout: float,
+    ) -> None:
+        """Establish a real proxied HTTP(S) connection without logging secrets."""
+        connection = socks.socksocket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            connection.set_proxy(*self.to_telethon_proxy(proxy))
+            connection.settimeout(timeout)
+            connection.connect((host, port))
+            if use_tls:
+                tls_connection = ssl.create_default_context().wrap_socket(
+                    connection,
+                    server_hostname=host,
+                )
+                connection = tls_connection
+            connection.sendall(
+                f"HEAD / HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n".encode(
+                    "ascii"
+                )
+            )
+            response = connection.recv(256)
+            if not response.startswith(b"HTTP/"):
+                raise OSError("Proxy endpoint returned an invalid HTTP response.")
+        finally:
+            connection.close()
+
+    async def test_and_assign(
+        self,
+        profile_id: int,
+        proxy_id: int,
+    ) -> tuple[bool, str]:
+        """Test a proxy and save its assignment only when the test succeeds.
+
+        Args:
+            profile_id: Database ID of the profile.
+            proxy_id: Database ID of the proxy to test and assign.
+
+        Returns:
+            A ``(success, message)`` pair explaining whether it was assigned.
+        """
+        proxy = self._proxy_repo.get_proxy(proxy_id)
+        if not proxy:
+            return False, "Proxy not found"
+
+        success, message = await self.test_proxy(proxy)
+
+        if success:
+            self.assign_proxy_to_profile(profile_id, proxy_id)
+            message += " - Assigned to profile"
+        else:
+            message += " - Not assigned due to test failure"
+
+        return success, message
+
+    async def test_all_proxies(
+        self,
+        concurrency: int = 5,
+    ) -> list[tuple[str, bool, str]]:
+        """Test every saved proxy while limiting concurrent connections.
+
+        Args:
+            concurrency: Maximum number of simultaneous connectivity tests.
+
+        Returns:
+            A list of ``(proxy_name, success, message)`` results.
+
+        Raises:
+            ValueError: If ``concurrency`` is less than one.
+        """
+        if concurrency < 1:
+            raise ValueError("Concurrency must be at least one.")
+
+        semaphore = asyncio.Semaphore(concurrency)
+
+        async def test_one(proxy_record: ProxyRecord) -> tuple[str, bool, str]:
+            async with semaphore:
+                try:
+                    proxy = self.get_proxy(proxy_record.id)
+                    if proxy is None:
+                        raise LookupError("Proxy no longer exists.")
+                    success, message = await self.test_proxy(proxy)
+                except (LookupError, OSError, RuntimeError, ValueError) as error:
+                    logger.warning(
+                        "Proxy test could not complete for proxy %d (%s)",
+                        proxy_record.id,
+                        type(error).__name__,
+                    )
+                    return proxy_record.name, False, type(error).__name__
+                return proxy_record.name, success, message
+
+        proxies = self._proxy_repo.list_proxies()
+        return list(await asyncio.gather(*(test_one(proxy) for proxy in proxies)))
