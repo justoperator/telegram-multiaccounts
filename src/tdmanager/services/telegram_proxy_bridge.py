@@ -123,3 +123,79 @@ class _SocksBridgeHandler(socketserver.BaseRequestHandler):
             )
         except OSError:
             pass
+
+    @staticmethod
+    def _relay(client: socket.socket, remote: socket.socket) -> None:
+        active = {client, remote}
+        while active:
+            readable, _, _ = select.select(active, [], [], 90)
+            if not readable:
+                return
+            for source in readable:
+                destination = remote if source is client else client
+                try:
+                    data = source.recv(65536)
+                    if not data:
+                        active.remove(source)
+                        destination.shutdown(socket.SHUT_WR)
+                    else:
+                        destination.sendall(data)
+                except OSError:
+                    return
+
+
+class TelegramDesktopProxyBridge:
+    """Expose an upstream proxy as a local SOCKS5 endpoint."""
+
+    _PORT_RANGE_START = 20000
+    _PORT_RANGE_SIZE = 40000
+    _PORT_ATTEMPTS = 64
+
+    def __init__(self, proxy_config: ProxyConfig, profile_id: int) -> None:
+        """Bind a loopback port and start its proxy bridge thread."""
+        self._proxy_config = proxy_config
+        self._server = self._bind_server(profile_id)
+        self.port = int(self._server.server_address[1])
+        self._thread = threading.Thread(
+            target=self._server.serve_forever,
+            name=f"telegram-proxy-{profile_id}",
+            daemon=True,
+        )
+        self._thread.start()
+        self._closed = False
+
+    def _bind_server(self, profile_id: int) -> _ThreadedSocksServer:
+        start = profile_id % self._PORT_RANGE_SIZE
+        last_error: OSError | None = None
+        for offset in range(self._PORT_ATTEMPTS):
+            port = self._PORT_RANGE_START + ((start + offset) % self._PORT_RANGE_SIZE)
+            try:
+                return _ThreadedSocksServer(
+                    ("127.0.0.1", port),
+                    self._proxy_config,
+                )
+            except OSError as error:
+                last_error = error
+        raise OSError(
+            "Could not reserve a local proxy port for this Telegram profile."
+        ) from last_error
+
+    @property
+    def deep_link(self) -> str:
+        """Return the Telegram Desktop link that adds the local SOCKS5 proxy."""
+        query = urlencode(
+            {
+                "server": "127.0.0.1",
+                "port": self.port,
+            }
+        )
+        return f"tg://socks?{query}"
+
+    def close(self) -> None:
+        """Stop the local server and release its loopback port."""
+        if self._closed:
+            return
+        self._closed = True
+        self._server.shutdown()
+        self._server.server_close()
+        self._thread.join(timeout=3)
