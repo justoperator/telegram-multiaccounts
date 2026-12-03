@@ -69,3 +69,57 @@ class _SocksBridgeHandler(socketserver.BaseRequestHandler):
             return False
         client.sendall(b"\x05\x00")
         return True
+
+    def _read_connect_target(
+        self,
+        client: socket.socket,
+    ) -> tuple[str | None, int]:
+        version, command, _reserved, address_type = self._recv_exact(client, 4)
+        if version != 5 or command != 1:
+            self._send_reply(client, 7)
+            return None, 0
+
+        if address_type == 1:
+            target_host = socket.inet_ntop(
+                socket.AF_INET,
+                self._recv_exact(client, 4),
+            )
+        elif address_type == 3:
+            hostname_length = self._recv_exact(client, 1)[0]
+            if not hostname_length:
+                self._send_reply(client, 8)
+                return None, 0
+            target_host = self._recv_exact(client, hostname_length).decode("idna")
+        elif address_type == 4:
+            target_host = socket.inet_ntop(
+                socket.AF_INET6,
+                self._recv_exact(client, 16),
+            )
+        else:
+            self._send_reply(client, 8)
+            return None, 0
+
+        target_port = int.from_bytes(self._recv_exact(client, 2), "big")
+        if target_port == 0:
+            self._send_reply(client, 1)
+            return None, 0
+        return target_host, target_port
+
+    @staticmethod
+    def _recv_exact(client: socket.socket, length: int) -> bytes:
+        data = bytearray()
+        while len(data) < length:
+            chunk = client.recv(length - len(data))
+            if not chunk:
+                raise ConnectionError("SOCKS5 client closed the connection.")
+            data.extend(chunk)
+        return bytes(data)
+
+    @staticmethod
+    def _send_reply(client: socket.socket, code: int) -> None:
+        try:
+            client.sendall(
+                b"\x05" + bytes([code]) + b"\x00\x01\x00\x00\x00\x00\x00\x00"
+            )
+        except OSError:
+            pass
