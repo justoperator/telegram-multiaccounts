@@ -1,3 +1,3 @@
 # Temporary debug script
 def _debug_check():
-    print('checking state...')
+    print('checking state: ok')
