@@ -1091,3 +1091,367 @@ class AppShell:
             )
             return False
         return True
+
+    def _on_get_proxy_for_edit(self, proxy_id: int) -> ProxyRecord | None:
+        """Load a proxy with credentials only when opening its edit dialog."""
+        try:
+            proxy = self.proxy_service.get_proxy(proxy_id)
+        except (OSError, ValueError) as error:
+            self._show_message(
+                self.translator.translate("Operation failed: {error}").format(
+                    error=error
+                )
+            )
+            return None
+
+        if proxy is None:
+            self._show_message(self.translator.translate("Proxy no longer exists."))
+        return proxy
+
+    def _on_delete_proxy(self, proxy_id: int) -> None:
+        """Delete a proxy."""
+        try:
+            self.proxy_service.delete_proxy(proxy_id)
+            if self.settings.default_proxy_id == proxy_id:
+                self.settings = replace(self.settings, default_proxy_id=None)
+                self.settings_store.save(self.settings)
+            self._refresh_proxies_page()
+        except (OSError, ValueError, LookupError) as error:
+            self._show_message(
+                self.translator.translate("Operation failed: {error}").format(
+                    error=error
+                )
+            )
+
+    async def _on_test_proxy(self, proxy_id: int) -> None:
+        """Test a proxy connection."""
+        proxy = self.proxy_service.get_proxy(proxy_id)
+        if proxy:
+            try:
+                success, message = await self.proxy_service.test_proxy(proxy)
+            except (OSError, RuntimeError, TimeoutError) as error:
+                success = False
+                message = type(error).__name__
+            if success:
+                message = self.translator.translate("Proxy connection succeeded.")
+            else:
+                reason = message.partition(": ")[-1]
+                message = self.translator.translate(
+                    "Proxy test failed: {reason}"
+                ).format(reason=reason)
+            self._show_message(message)
+            self._refresh_proxies_page()
+
+    async def _on_test_all_proxies(self) -> None:
+        """Test all saved proxy connections and report aggregate results."""
+        try:
+            results = await self.proxy_service.test_all_proxies()
+        except (OSError, RuntimeError, TimeoutError, ValueError) as error:
+            self._show_message(
+                self.translator.translate("Proxy test failed: {reason}").format(
+                    reason=error
+                )
+            )
+            return
+        self._refresh_proxies_page()
+        succeeded = sum(1 for _, success, _ in results if success)
+        failed = len(results) - succeeded
+        self._show_message(
+            self.translator.translate(
+                "Proxy test complete: {succeeded} succeeded, {failed} failed."
+            ).format(succeeded=succeeded, failed=failed)
+        )
+
+    def _on_import_proxy_text(self, contents: str) -> bool:
+        """Parse and save proxy definitions pasted into the import dialog."""
+        try:
+            definitions = self.proxy_import_service.parse_text(contents)
+        except ValueError as error:
+            self._show_message(
+                self.translator.translate("Proxy import failed: {error}").format(
+                    error=error
+                )
+            )
+            return False
+        added, failed, first_error = self._save_proxy_definitions(definitions)
+        if added:
+            self._refresh_proxies_page()
+        if failed:
+            self._show_message(
+                self.translator.translate(
+                    "Imported {count} proxies; {failed} failed. First error: {error}"
+                ).format(count=added, failed=failed, error=first_error)
+            )
+        elif added:
+            self._show_message(
+                self.translator.translate("Imported {count} proxies.").format(
+                    count=added
+                )
+            )
+        return added > 0
+
+    def _save_proxy_definitions(
+        self,
+        definitions: Sequence[ProxyDefinition],
+    ) -> tuple[int, int, str]:
+        """Persist parsed proxies while preserving successful entries."""
+        added = 0
+        failed = 0
+        first_error = ""
+        for definition in definitions:
+            try:
+                self.proxy_service.add_proxy(
+                    definition.name,
+                    definition.proxy_type,
+                    definition.host,
+                    definition.port,
+                    definition.username,
+                    definition.password,
+                    definition.rdns,
+                )
+            except (OSError, ValueError, LookupError) as error:
+                failed += 1
+                if not first_error:
+                    first_error = str(error)
+            else:
+                added += 1
+        return added, failed, first_error
+
+    def _on_assign_proxy(self, profile_id: int, proxy_id: int) -> None:
+        """Assign a proxy to a profile."""
+        try:
+            self.proxy_service.assign_proxy_to_profile(profile_id, proxy_id)
+            self._refresh_proxies_page()
+        except (OSError, ValueError, LookupError) as error:
+            self._show_message(
+                self.translator.translate("Operation failed: {error}").format(
+                    error=error
+                )
+            )
+
+    def _on_remove_assignment(self, profile_id: int) -> None:
+        """Remove proxy assignment from a profile."""
+        try:
+            self.proxy_service.remove_proxy_from_profile(profile_id)
+            self._refresh_proxies_page()
+        except (OSError, ValueError, LookupError) as error:
+            self._show_message(
+                self.translator.translate("Operation failed: {error}").format(
+                    error=error
+                )
+            )
+
+    def _refresh_proxies_page(self) -> None:
+        """Refresh the proxies page."""
+        if self._selected_index == 1:
+            self._content.content = self._page_builders[1]()
+            self.page.update()
+
+    def _on_theme_change(self, event: ft.ControlEvent) -> None:
+        """Persist a valid theme selection and update the current page."""
+        theme_mode = event.control.value
+        if not isinstance(theme_mode, str) or theme_mode not in SUPPORTED_THEME_MODES:
+            raise ValueError("The selected theme mode is invalid.")
+        self.settings = replace(self.settings, theme_mode=theme_mode)
+        self.settings_store.save(self.settings)
+        self._apply_theme()
+        self.page.update()
+
+    def _on_language_change(self, event: ft.ControlEvent) -> None:
+        """Persist the chosen language and refresh the translated controls."""
+        language = event.control.value
+        if not isinstance(language, str) or language not in SUPPORTED_LANGUAGES:
+            raise ValueError("The selected language is invalid.")
+        self.settings = replace(self.settings, language=language)
+        self.settings_store.save(self.settings)
+        self.translator = Translator(language)
+        self._apply_locale()
+        self._accounts_page = build_accounts_page(
+            self.translator,
+            self._get_visible_accounts(),
+            self._search_query,
+            self._on_search,
+            self._on_refresh_accounts,
+            self._on_copy_field,
+            self._on_account_status_filter,
+            self._account_status_filter,
+            self.settings.timezone_name,
+        )
+        self._page_builders = self._build_page_builders()
+        self._content.content = self._page_builders[self._selected_index]()
+        self.page.drawer = self._build_drawer()
+        self._root.content.controls[0] = self._build_header()
+        self.page.update()
+
+    def _on_timezone_change(self, event: ft.ControlEvent) -> None:
+        """Persist a validated time zone and refresh visible timestamp labels."""
+        timezone_name = event.control.value
+        if not isinstance(timezone_name, str):
+            raise ValueError("The selected time zone is invalid.")
+        updated_settings = replace(self.settings, timezone_name=timezone_name)
+        try:
+            self.settings_store.save(updated_settings)
+        except SettingsValidationError:
+            if isinstance(event.control, ft.Dropdown):
+                event.control.error_text = self.translator.translate(
+                    "Select a valid time zone."
+                )
+            self.page.update()
+            return
+
+        self.settings = updated_settings
+        if isinstance(event.control, ft.Dropdown):
+            event.control.error_text = None
+        self._accounts_page.update(
+            self._get_visible_accounts(),
+            timezone_name=timezone_name,
+        )
+        if self._selected_index == 1:
+            self._content.content = self._page_builders[1]()
+        self.page.update()
+
+    def _on_default_proxy_change(self, event: ft.ControlEvent) -> None:
+        """Persist the app-wide default proxy for Telethon and TData launches."""
+        value = event.control.value
+        if value == "none":
+            proxy_id = None
+        elif isinstance(value, str) and value.isdigit():
+            proxy_id = int(value)
+            proxy = self.proxy_service.get_proxy(proxy_id)
+            if proxy is None or not proxy.is_active:
+                event.control.error_text = self.translator.translate(
+                    "Select an active proxy."
+                )
+                self.page.update()
+                return
+        else:
+            event.control.error_text = self.translator.translate(
+                "Select an active proxy."
+            )
+            self.page.update()
+            return
+
+        updated_settings = replace(self.settings, default_proxy_id=proxy_id)
+        try:
+            self.settings_store.save(updated_settings)
+        except SettingsValidationError:
+            event.control.error_text = self.translator.translate(
+                "The default proxy selection is invalid."
+            )
+            self.page.update()
+            return
+
+        self.settings = updated_settings
+        event.control.error_text = None
+        self._show_message(
+            self.translator.translate(
+                "Default proxy saved."
+                if proxy_id is not None
+                else "Default proxy disabled."
+            )
+        )
+
+    def _on_telegram_desktop_proxy_change(self, event: ft.ControlEvent) -> None:
+        """Persist whether future Telegram Desktop launches use a proxy bridge."""
+        enabled = event.control.value
+        if type(enabled) is not bool:
+            raise ValueError("Telegram Desktop proxy setting must be a boolean.")
+
+        updated_settings = replace(
+            self.settings,
+            telegram_desktop_proxy_enabled=enabled,
+        )
+        try:
+            self.settings_store.save(updated_settings)
+        except SettingsValidationError:
+            event.control.value = self.settings.telegram_desktop_proxy_enabled
+            self._show_message(
+                self.translator.translate(
+                    "Could not save the Telegram Desktop proxy setting."
+                )
+            )
+            return
+
+        self.settings = updated_settings
+        self._show_message(
+            self.translator.translate(
+                "Telegram Desktop proxy enabled for future launches."
+                if enabled
+                else "Telegram Desktop proxy disabled for future launches."
+            )
+        )
+
+    def _on_executable_change(self, field: ft.TextField) -> None:
+        """Validate and persist the executable selected by the user."""
+        executable_path = field.value.strip() or None
+        try:
+            self.telegram_service.set_executable_path(executable_path)
+        except ValueError as error:
+            field.error_text = self.translator.translate(str(error))
+        else:
+            self.settings = replace(
+                self.settings,
+                telegram_executable_path=executable_path,
+            )
+            self.settings_store.save(self.settings)
+            field.error_text = None
+            self._profile_status = self.translator.translate("Executable path saved")
+        self.page.update()
+
+    def _on_storage_path_change(self, field: ft.TextField) -> None:
+        """Validate and persist the profile storage path."""
+        storage_path = field.value.strip()
+        if not storage_path:
+            field.error_text = self.translator.translate(
+                "A profile storage directory is required."
+            )
+            self.page.update()
+            return
+        path = Path(storage_path).expanduser()
+        try:
+            path.mkdir(parents=True, exist_ok=True)
+            if not path.is_dir():
+                raise NotADirectoryError(path)
+        except OSError as error:
+            field.error_text = self.translator.translate(
+                "Cannot create directory: {error}"
+            ).format(error=error)
+            self.page.update()
+            return
+        path = path.resolve()
+        self.settings = replace(
+            self.settings,
+            profile_storage_path=str(path),
+        )
+        self.import_export_service.set_storage_directory(path)
+        self.settings_store.save(self.settings)
+        field.value = str(path)
+        field.error_text = None
+        self.page.update()
+
+    async def _open_storage_picker(self, field: ft.TextField) -> None:
+        """Choose the profile storage directory."""
+        selected = await self._profile_picker.get_directory_path(
+            dialog_title=self.translator.translate("Select profile storage directory")
+        )
+        if selected:
+            field.value = selected
+            self._on_storage_path_change(field)
+
+    def _apply_locale(self) -> None:
+        """Configure Flet's system locale to match gettext."""
+        language = self.translator.language
+        self.page.locale_configuration = ft.LocaleConfiguration(
+            supported_locales=[ft.Locale("en", "US"), ft.Locale("uk", "UA")],
+            current_locale=ft.Locale(language, "US" if language == "en" else "UA"),
+        )
+
+    def _apply_theme(self) -> None:
+        """Apply the persisted theme mode with matching purple palettes."""
+        self.page.theme = build_light_theme()
+        self.page.dark_theme = build_dark_theme()
+        self.page.theme_mode = {
+            "system": ft.ThemeMode.SYSTEM,
+            "light": ft.ThemeMode.LIGHT,
+            "dark": ft.ThemeMode.DARK,
+        }[self.settings.theme_mode]
