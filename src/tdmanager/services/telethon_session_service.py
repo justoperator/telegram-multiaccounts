@@ -292,3 +292,141 @@ class TelethonSessionService:
             conversion_failed,
             session_file_retained,
         )
+
+    async def _finish_login(self) -> LoginProgress:
+        """Persist a successful authorization as a managed session profile."""
+        client = self._require_active_login()
+        target: Path | None = None
+        profile: ProfileRecord | None = None
+        succeeded = False
+        conversion_failed = False
+        session_file_retained = False
+        try:
+            me = await client.get_me()
+            if me is None:
+                raise LoginFlowError("account_info_failed")
+            staging = self._staging_directory
+            if staging is None:
+                raise RuntimeError("The staged login session is unavailable.")
+            session_file = staging / "account.session"
+            try:
+                await self._save_tdata_from_client(client, staging / "tdata")
+            except TDataConversionError:
+                conversion_failed = True
+            await client.disconnect()
+            if not conversion_failed:
+                try:
+                    session_file.unlink()
+                except FileNotFoundError:
+                    pass
+                except OSError:
+                    session_file_retained = True
+            profile_name = self._display_name(me)
+            target = self._unique_profile_path(f"telethon-{me.id}")
+            os.replace(staging, target)
+            profile = self._profile_repository.add_profile(
+                profile_name,
+                str(target),
+                source_type=(
+                    PROFILE_SOURCE_TELETHON
+                    if conversion_failed
+                    else PROFILE_SOURCE_TDATA
+                ),
+            )
+            self._save_account(profile.id, me)
+            succeeded = True
+        except LoginFlowError:
+            raise
+        except (
+            RPCError,
+            OSError,
+            TimeoutError,
+            RuntimeError,
+            ValueError,
+            sqlite3.Error,
+            SQLAlchemyError,
+        ) as error:
+            raise LoginFlowError(self._error_code(error)) from error
+        finally:
+            if not succeeded:
+                try:
+                    if profile is not None:
+                        self._profile_repository.remove_profile(profile.id)
+                finally:
+                    try:
+                        if target is not None and target.exists():
+                            shutil.rmtree(target)
+                    finally:
+                        await self.cancel_login()
+
+        self._client = None
+        self._phone = None
+        self._phone_code_hash = None
+        self._staging_directory = None
+        return LoginProgress(
+            LoginStage.COMPLETE,
+            profile,
+            conversion_failed,
+            session_file_retained,
+        )
+
+    @staticmethod
+    async def _save_tdata_from_client(
+        client: TelegramClient,
+        target_directory: Path,
+    ) -> None:
+        """Convert an authorized Telethon client into a validated TData folder."""
+        if target_directory.exists():
+            raise TDataConversionError("A TData folder already exists.")
+        try:
+            with tempfile.TemporaryDirectory(
+                prefix=".tdata-convert-",
+                dir=target_directory.parent,
+            ) as temporary_directory:
+                staged_tdata = Path(temporary_directory) / "tdata"
+                staged_tdata.mkdir()
+                desktop = await client.ToTDesktop(
+                    flag=UseCurrentSession,
+                    api=API.TelegramDesktop,
+                )
+                if not desktop.SaveTData(str(staged_tdata)):
+                    raise TDataConversionError("TData export did not complete.")
+                validated = TDesktop(str(staged_tdata))
+                if validated.accountsCount != 1:
+                    raise TDataConversionError(
+                        "The converted TData did not contain exactly one account."
+                    )
+                os.replace(staged_tdata, target_directory)
+        except TDataConversionError:
+            raise
+        except (
+            OpenTeleException,
+            RPCError,
+            OSError,
+            TimeoutError,
+            RuntimeError,
+            TypeError,
+            ValueError,
+        ) as error:
+            raise TDataConversionError("TData conversion failed.") from error
+
+    def _save_account(self, profile_id: int, user: object) -> AccountRecord:
+        """Persist only public account metadata returned by Telegram."""
+        telegram_id = getattr(user, "id", None)
+        if not isinstance(telegram_id, int) or telegram_id <= 0:
+            raise ValueError("Telegram did not return a valid account ID.")
+        existing_accounts = self._account_repository.list_accounts(profile_id)
+        if any(account.telegram_id != telegram_id for account in existing_accounts):
+            self._account_repository.delete_accounts_for_profile(profile_id)
+        return self._account_repository.upsert_account(
+            AccountRecord(
+                profile_id=profile_id,
+                telegram_id=telegram_id,
+                first_name=getattr(user, "first_name", None),
+                last_name=getattr(user, "last_name", None),
+                username=getattr(user, "username", None),
+                phone_number=getattr(user, "phone", None),
+                status="Ready",
+                last_checked_at=datetime.now(timezone.utc),
+            )
+        )
