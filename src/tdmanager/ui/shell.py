@@ -365,3 +365,368 @@ class AppShell:
             field.value = selected
             field.error_text = None
             self.page.update()
+
+    async def _open_import_picker(self) -> None:
+        """Select and import one or more ZIP profile archives."""
+        selected = await self._import_picker.pick_files(
+            dialog_title=self.translator.translate("Select profile archive"),
+            file_type=ft.FilePickerFileType.CUSTOM,
+            allowed_extensions=["zip"],
+            allow_multiple=True,
+        )
+        if not selected:
+            return
+        imported = 0
+        failed = 0
+        for item in selected:
+            if not item.path:
+                failed += 1
+                continue
+            path = Path(item.path)
+            if self._on_import_profile(str(path), path.stem):
+                imported += 1
+            else:
+                failed += 1
+        self._show_message(
+            self.translator.translate(
+                "Imported {count} profiles; {failed} failed."
+            ).format(count=imported, failed=failed)
+        )
+
+    async def _open_session_picker(self) -> None:
+        """Select and import one or more Telethon session files."""
+        selected = await self._session_picker.pick_files(
+            dialog_title=self.translator.translate("Import Telethon sessions"),
+            file_type=ft.FilePickerFileType.CUSTOM,
+            allowed_extensions=["session"],
+            allow_multiple=True,
+        )
+        if not selected:
+            return
+        imported = 0
+        ready = 0
+        unavailable = 0
+        failed = 0
+        conversion_failed = 0
+        session_file_retained = 0
+        for item in selected:
+            if not item.path:
+                failed += 1
+                continue
+            try:
+                profile = self.telethon_session_service.import_session_file(item.path)
+            except (OSError, RuntimeError, ValueError, LookupError) as error:
+                failed += 1
+                message = (
+                    str(error)
+                    if isinstance(error, ValueError)
+                    else self.translator.translate("session_import_failed")
+                )
+                self._profile_status = self.translator.translate(
+                    "Session import failed: {error}"
+                ).format(error=self.translator.translate(message))
+                self._refresh_profiles()
+                continue
+            imported += 1
+            self._profile_status = self.translator.translate(
+                "Imported session {name}; checking authorization and converting "
+                "to TData when possible..."
+            ).format(name=profile.display_name)
+            self._refresh_profiles()
+            try:
+                result = await self.telethon_session_service.refresh_profile(
+                    profile,
+                    self._profile_proxy_config(profile.id),
+                )
+                if result.status == "Ready":
+                    ready += 1
+                    conversion_failed += int(result.conversion_failed)
+                    session_file_retained += int(result.session_file_retained)
+                else:
+                    unavailable += 1
+            except (OSError, RuntimeError, ValueError, LookupError):
+                unavailable += 1
+                self._profile_status = self.translator.translate(
+                    "Session authorization check failed."
+                )
+                self._refresh_profiles()
+        self._refresh_profiles()
+        message = self.translator.translate(
+            "Imported {count} sessions; {ready} available, "
+            "{unavailable} unavailable, {failed} failed."
+        ).format(
+            count=imported,
+            ready=ready,
+            unavailable=unavailable,
+            failed=failed,
+        )
+        if conversion_failed:
+            message += "\n" + self.translator.translate(
+                "TData conversion failed for {count} session(s). They remain "
+                "Telethon-only and cannot launch in Telegram Desktop."
+            ).format(count=conversion_failed)
+        if session_file_retained:
+            message += "\n" + self.translator.translate(
+                "The original .session file could not be removed from "
+                "{count} converted profile(s)."
+            ).format(count=session_file_retained)
+        self._show_message(message)
+
+    def _open_phone_login(self) -> None:
+        """Open an explicit code/password login flow without storing secrets."""
+        phone = ft.TextField(
+            label=self.translator.translate("Phone number"),
+            hint_text="+12345678900",
+            autofocus=True,
+            keyboard_type=ft.KeyboardType.PHONE,
+        )
+        code = ft.TextField(
+            label=self.translator.translate("Telegram login code"),
+            keyboard_type=ft.KeyboardType.NUMBER,
+            visible=False,
+        )
+        password = ft.TextField(
+            label=self.translator.translate("Two-step verification password"),
+            password=True,
+            can_reveal_password=True,
+            visible=False,
+        )
+        proxy_options = [
+            ft.DropdownOption(
+                key=str(proxy.id),
+                text=f"{proxy.name} · {proxy.host}:{proxy.port}",
+            )
+            for proxy in self.proxy_service.list_proxies(active_only=True)
+        ]
+        default_proxy = next(
+            (
+                option.key
+                for option in proxy_options
+                if option.key == str(self.settings.default_proxy_id)
+            ),
+            None,
+        )
+        proxy = ft.Dropdown(
+            label=self.translator.translate("Proxy (optional)"),
+            options=proxy_options,
+            value=default_proxy,
+        )
+        status = ft.Text(
+            self.translator.translate(
+                "Enter your number to request a Telegram login code."
+            ),
+            size=12,
+            color=ft.Colors.ON_SURFACE_VARIANT,
+        )
+        progress = ft.ProgressRing(width=18, height=18, visible=False)
+        stage = {"value": "phone"}
+        dialog = ft.AlertDialog(
+            modal=True,
+            title=ft.Text(self.translator.translate("Sign in with phone")),
+            content=ft.Column(
+                tight=True,
+                spacing=12,
+                controls=[proxy, phone, code, password, ft.Row([progress, status])],
+            ),
+        )
+        advance_in_progress = False
+
+        async def cancel(_: ft.ControlEvent) -> None:
+            if advance_in_progress:
+                return
+            try:
+                await self.telethon_session_service.cancel_login()
+            except (OSError, RuntimeError):
+                self._show_message(self.translator.translate("login_cleanup_failed"))
+            self.page.pop_dialog()
+
+        def complete_login(result: LoginProgress) -> None:
+            if result.profile is None:
+                raise RuntimeError("Completed phone login did not return a profile.")
+            self.page.pop_dialog()
+            if result.conversion_failed:
+                message = self.translator.translate(
+                    "Phone login complete, but TData conversion failed. The "
+                    "session remains available for checks and cannot launch in "
+                    "Telegram Desktop."
+                )
+            elif result.session_file_retained:
+                message = self.translator.translate(
+                    "Phone login complete, but the original .session file could "
+                    "not be removed. The TData profile is ready."
+                )
+            else:
+                message = self.translator.translate(
+                    "Phone login complete: {name}"
+                ).format(name=result.profile.display_name)
+            self._profile_status = message
+            self._refresh_profiles()
+            self._show_message(message)
+
+        async def advance(_: ft.ControlEvent) -> None:
+            nonlocal advance_in_progress
+            if advance_in_progress:
+                return
+            advance_in_progress = True
+            continue_button.disabled = True
+            cancel_button.disabled = True
+            progress.visible = True
+            status.value = self.translator.translate("Connecting to Telegram...")
+            self.page.update()
+            try:
+                if stage["value"] == "phone":
+                    proxy_config = (
+                        self._proxy_config(proxy.value) if proxy.value else None
+                    )
+                    await self.telethon_session_service.request_login_code(
+                        phone.value or "",
+                        proxy_config,
+                    )
+                    stage["value"] = "code"
+                    phone.visible = False
+                    proxy.visible = False
+                    code.visible = True
+                    code.autofocus = True
+                    status.value = self.translator.translate(
+                        "Code sent. Enter the code from Telegram."
+                    )
+                elif stage["value"] == "code":
+                    code.error_text = None
+                    result = await self.telethon_session_service.submit_code(
+                        code.value or ""
+                    )
+                    if result.stage == LoginStage.PASSWORD:
+                        stage["value"] = "password"
+                        code.visible = False
+                        password.visible = True
+                        password.autofocus = True
+                        status.value = self.translator.translate(
+                            "Two-step verification is enabled. Enter your password."
+                        )
+                    elif result.profile is not None:
+                        complete_login(result)
+                        return
+                else:
+                    password.error_text = None
+                    result = await self.telethon_session_service.submit_password(
+                        password.value or ""
+                    )
+                    if result.profile is not None:
+                        complete_login(result)
+                        return
+            except LoginAlreadyInProgressError:
+                status.value = self.translator.translate(
+                    "A phone login request is already in progress."
+                )
+            except LoginFlowError as error:
+                status.value = self.translator.translate(error.code)
+                if stage["value"] == "phone":
+                    await self.telethon_session_service.cancel_login()
+                else:
+                    code.error_text = (
+                        self.translator.translate(error.code)
+                        if stage["value"] == "code"
+                        else None
+                    )
+                    password.error_text = (
+                        self.translator.translate(error.code)
+                        if stage["value"] == "password"
+                        else None
+                    )
+            except (OSError, RuntimeError, ValueError, LookupError):
+                status.value = self.translator.translate("login_failed")
+                if stage["value"] == "phone":
+                    await self.telethon_session_service.cancel_login()
+            finally:
+                advance_in_progress = False
+                continue_button.disabled = False
+                cancel_button.disabled = False
+                progress.visible = False
+                self.page.update()
+
+        cancel_button = ft.TextButton(
+            self.translator.translate("Cancel"),
+            on_click=cancel,
+        )
+        continue_button = ft.FilledButton(
+            self.translator.translate("Continue"),
+            on_click=advance,
+        )
+        dialog.actions = [cancel_button, continue_button]
+        self.page.show_dialog(dialog)
+
+    def _proxy_config(self, proxy_id: str) -> tuple:
+        """Resolve saved proxy credentials only for an explicit network action."""
+        proxy = self.proxy_service.get_proxy(int(proxy_id))
+        if proxy is None:
+            raise LookupError("The selected proxy is no longer available.")
+        return self.proxy_service.to_telethon_proxy(proxy)
+
+    def _profile_proxy_config(self, profile_id: int) -> tuple | None:
+        """Resolve a profile proxy, falling back to the application default."""
+        assignment = self.proxy_service.get_profile_assignment(profile_id)
+        proxy_id = (
+            assignment.proxy_id
+            if assignment is not None
+            else self.settings.default_proxy_id
+        )
+        return self._proxy_config(str(proxy_id)) if proxy_id is not None else None
+
+    async def _open_proxy_import_picker(self) -> None:
+        """Select and import proxy definitions from supported files."""
+        selected = await self._proxy_import_picker.pick_files(
+            dialog_title=self.translator.translate("Import proxies"),
+            file_type=ft.FilePickerFileType.CUSTOM,
+            allowed_extensions=["txt", "xml", "csv", "json"],
+            allow_multiple=True,
+        )
+        if not selected:
+            return
+        imported = 0
+        failed = 0
+        for item in selected:
+            if not item.path:
+                failed += 1
+                continue
+            try:
+                definitions = self.proxy_import_service.parse_file(item.path)
+            except (OSError, ValueError) as error:
+                self._show_message(
+                    self.translator.translate("Proxy import failed: {error}").format(
+                        error=error
+                    )
+                )
+                failed += 1
+                continue
+            added, rejected, _ = self._save_proxy_definitions(definitions)
+            imported += added
+            failed += rejected
+        self._refresh_proxies_page()
+        self._show_message(
+            self.translator.translate(
+                "Imported {count} proxies; {failed} failed."
+            ).format(count=imported, failed=failed)
+        )
+
+    async def _open_executable_picker(self, field: ft.TextField) -> None:
+        """Choose the Telegram Desktop executable."""
+        selected = await self._executable_picker.pick_files(
+            dialog_title=self.translator.translate(
+                "Select Telegram Desktop executable"
+            ),
+            file_type=ft.FilePickerFileType.CUSTOM,
+            allowed_extensions=["exe"],
+        )
+        if selected and selected[0].path:
+            field.value = selected[0].path
+            self._on_executable_change(field)
+
+    def _on_add_profile(self, path: str) -> None:
+        """Register a profile directory without copying its contents."""
+        try:
+            self.telegram_service.register_profile(path)
+        except (OSError, ValueError) as error:
+            self._profile_status = self.translator.translate(str(error))
+        else:
+            self._profile_status = self.translator.translate("Profile added")
+        self._refresh_profiles()
