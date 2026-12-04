@@ -140,5 +140,155 @@ class TelethonSessionService:
                 and final_directory.exists()
             ):
                 shutil.rmtree(final_directory)
-# FIXME: verify edge cases
-# DEBUG: temporary check
+
+    async def request_login_code(
+        self,
+        phone_number: str,
+        proxy_config: tuple | None = None,
+    ) -> LoginProgress:
+        """Connect to Telegram and request a code for the supplied phone."""
+        if self._client is not None:
+            raise LoginAlreadyInProgressError("A phone login is already in progress.")
+        phone = self._normalize_phone(phone_number)
+        self._storage_directory.mkdir(parents=True, exist_ok=True)
+        self._staging_directory = Path(
+            tempfile.mkdtemp(prefix=".phone-login-", dir=self._storage_directory)
+        )
+        self._phone = phone
+        try:
+            self._client = self._create_client(
+                self._staging_directory / "account.session",
+                unique_id=f"phone-login-{phone[-4:]}",
+                proxy_config=proxy_config,
+            )
+            await self._client.connect()
+            sent_code = await self._client.send_code_request(phone)
+            self._phone_code_hash = sent_code.phone_code_hash
+        except (RPCError, OSError, TimeoutError, RuntimeError, ValueError) as error:
+            await self.cancel_login()
+            raise LoginFlowError(self._error_code(error)) from error
+        return LoginProgress(LoginStage.CODE)
+
+    async def submit_code(self, code: str) -> LoginProgress:
+        """Submit the requested code and either finish or request 2FA."""
+        client = self._require_active_login()
+        if not code.strip():
+            raise LoginFlowError("code_required")
+        phone = self._phone
+        phone_code_hash = self._phone_code_hash
+        if phone is None or phone_code_hash is None:
+            raise RuntimeError("The phone login is missing required state.")
+        try:
+            await client.sign_in(
+                phone,
+                code.strip(),
+                phone_code_hash=phone_code_hash,
+            )
+        except SessionPasswordNeededError:
+            return LoginProgress(LoginStage.PASSWORD)
+        except (RPCError, OSError, TimeoutError, RuntimeError, ValueError) as error:
+            raise LoginFlowError(self._error_code(error)) from error
+        return await self._finish_login()
+
+    async def submit_password(self, password: str) -> LoginProgress:
+        """Submit a manually entered two-step verification password."""
+        client = self._require_active_login()
+        if not password:
+            raise LoginFlowError("password_required")
+        try:
+            await client.sign_in(password=password)
+        except (RPCError, OSError, TimeoutError, RuntimeError, ValueError) as error:
+            raise LoginFlowError(self._error_code(error)) from error
+        return await self._finish_login()
+
+    async def cancel_login(self) -> None:
+        """Disconnect and remove any incomplete staged login session."""
+        client = self._client
+        staging = self._staging_directory
+        self._client = None
+        self._phone = None
+        self._phone_code_hash = None
+        self._staging_directory = None
+        try:
+            if client is not None and client.is_connected():
+                await client.disconnect()
+        finally:
+            if staging is not None and staging.exists():
+                shutil.rmtree(staging)
+
+    async def refresh_profile(
+        self,
+        profile: ProfileRecord,
+        proxy_config: tuple | None = None,
+    ) -> SessionRefreshResult:
+        """Check authorization and refresh metadata from a managed session."""
+        if profile.source_type != PROFILE_SOURCE_TELETHON:
+            raise ValueError("The selected profile is not a Telethon session.")
+        session_file = Path(profile.storage_path) / "account.session"
+        client = self._create_client(
+            session_file,
+            unique_id=f"profile-{profile.id}",
+            proxy_config=proxy_config,
+        )
+        account: AccountRecord | None = None
+        converted_to_tdata = False
+        conversion_failed = False
+        session_file_retained = False
+        try:
+            await client.connect()
+            if not await client.is_user_authorized():
+                account = self._update_existing_status(profile.id, "LoginRequired")
+                return SessionRefreshResult("LoginRequired", account)
+            me = await client.get_me()
+            if me is None:
+                account = self._update_existing_status(profile.id, "LoginRequired")
+                return SessionRefreshResult("LoginRequired", account)
+            account = self._save_account(profile.id, me)
+            try:
+                await self._save_tdata_from_client(
+                    client,
+                    Path(profile.storage_path) / "tdata",
+                )
+            except TDataConversionError:
+                conversion_failed = True
+            else:
+                converted_to_tdata = True
+        except (
+            RPCError,
+            OSError,
+            TimeoutError,
+            RuntimeError,
+            ValueError,
+            sqlite3.Error,
+            SQLAlchemyError,
+        ):
+            account = self._update_existing_status(profile.id, "LaunchError")
+            return SessionRefreshResult("LaunchError", account)
+        finally:
+            if client.is_connected():
+                await client.disconnect()
+        if converted_to_tdata:
+            try:
+                self._profile_repository.update_source_type(
+                    profile.id,
+                    PROFILE_SOURCE_TDATA,
+                )
+            except (LookupError, SQLAlchemyError) as error:
+                tdata_directory = Path(profile.storage_path) / "tdata"
+                if tdata_directory.exists():
+                    shutil.rmtree(tdata_directory)
+                raise RuntimeError(
+                    "The converted profile could not be registered."
+                ) from error
+            try:
+                session_file.unlink()
+            except FileNotFoundError:
+                pass
+            except OSError:
+                session_file_retained = True
+        return SessionRefreshResult(
+            "Ready",
+            account,
+            conversion_failed,
+            session_file_retained,
+        )
