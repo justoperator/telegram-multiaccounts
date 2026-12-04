@@ -730,3 +730,364 @@ class AppShell:
         else:
             self._profile_status = self.translator.translate("Profile added")
         self._refresh_profiles()
+
+    def _on_launch_profile(self, profile_id: int) -> None:
+        """Launch a registered profile through Telegram Desktop."""
+        profile = next(
+            (
+                item
+                for item in self.telegram_service.list_profiles()
+                if item.id == profile_id
+            ),
+            None,
+        )
+        if profile is None:
+            self._profile_status = self.translator.translate(
+                "The profile is no longer registered."
+            )
+        else:
+            try:
+                proxy_config = (
+                    self._profile_proxy_config(profile.id)
+                    if self.settings.telegram_desktop_proxy_enabled
+                    else None
+                )
+                self.telegram_service.launch(profile, proxy_config)
+            except RuntimeError as error:
+                self._profile_status = self.translator.translate(str(error))
+            except LookupError:
+                self._profile_status = self.translator.translate(
+                    "The selected proxy is no longer available."
+                )
+            except (OSError, ValueError):
+                self._profile_status = self.translator.translate(
+                    "Telegram Desktop could not be started."
+                )
+            else:
+                self._profile_status = self.translator.translate(
+                    "Telegram started with proxy confirmation required."
+                    if proxy_config is not None
+                    else "Telegram started"
+                )
+        self._refresh_profiles()
+
+    def _on_remove_profile(self, profile_id: int) -> None:
+        """Unlink a stopped profile without deleting its files."""
+        try:
+            self.telegram_service.remove_profile(profile_id)
+        except LookupError as error:
+            self._profile_status = self.translator.translate(str(error))
+        else:
+            self._profile_status = self.translator.translate("Profile unlinked")
+        self._refresh_profiles()
+
+    def _on_rename_profile(self, profile_id: int, display_name: str) -> None:
+        """Update a registered profile's display name."""
+        try:
+            self.telegram_service.rename_profile(profile_id, display_name)
+        except (LookupError, ValueError) as error:
+            self._profile_status = self.translator.translate(str(error))
+        else:
+            self._profile_status = self.translator.translate("Profile renamed")
+        self._refresh_profiles()
+
+    def _on_extract_accounts(self, profile_id: int) -> None:
+        """Extract account metadata from a profile's tdata."""
+        try:
+            accounts = self.account_service.extract_accounts_from_profile(profile_id)
+            self._profile_status = self.translator.translate(
+                "Extracted {count} accounts"
+            ).format(count=len(accounts))
+        except (OSError, ValueError, LookupError, RuntimeError) as error:
+            self._profile_status = self.translator.translate(
+                "Extraction failed: {error}"
+            ).format(error=error)
+        self._refresh_profiles()
+
+    def _on_import_profile(
+        self,
+        path: str,
+        display_name: str = "Imported Profile",
+    ) -> bool:
+        """Import a profile from a directory or archive."""
+        try:
+            self.import_export_service.import_profile(path, display_name)
+            self._profile_status = self.translator.translate("Profile imported")
+        except (OSError, ValueError, RuntimeError) as error:
+            self._profile_status = self.translator.translate(
+                "Import failed: {error}"
+            ).format(error=error)
+            imported = False
+        else:
+            imported = True
+        self._refresh_profiles()
+        return imported
+
+    def _on_export_profile(self, profile_id: int) -> None:
+        """Ask whether to export only metadata or sensitive authorization data."""
+
+        async def export_metadata(_: ft.ControlEvent) -> None:
+            self.page.pop_dialog()
+            await self._select_export_path(profile_id, include_secrets=False)
+
+        async def export_sensitive(_: ft.ControlEvent) -> None:
+            self.page.pop_dialog()
+            await self._select_export_path(profile_id, include_secrets=True)
+
+        self.page.show_dialog(
+            ft.AlertDialog(
+                modal=True,
+                title=ft.Text(self.translator.translate("Export profile")),
+                content=ft.Text(
+                    self.translator.translate(
+                        "A full profile export contains Telegram authorization data. "
+                        "Store it securely and share it only with people you trust."
+                    )
+                ),
+                actions=[
+                    ft.TextButton(
+                        self.translator.translate("Cancel"),
+                        on_click=lambda _: self.page.pop_dialog(),
+                    ),
+                    ft.OutlinedButton(
+                        content=ft.Text(self.translator.translate("Metadata only")),
+                        on_click=export_metadata,
+                    ),
+                    ft.FilledButton(
+                        self.translator.translate("Export sensitive profile"),
+                        on_click=export_sensitive,
+                    ),
+                ],
+            )
+        )
+
+    async def _select_export_path(
+        self,
+        profile_id: int,
+        include_secrets: bool,
+    ) -> None:
+        """Choose an archive destination and export the selected profile."""
+        profile = next(
+            (
+                item
+                for item in self.telegram_service.list_profiles()
+                if item.id == profile_id
+            ),
+            None,
+        )
+        if profile is None:
+            self._show_message(
+                self.translator.translate("The profile is no longer registered.")
+            )
+            return
+        path = await self._import_picker.save_file(
+            dialog_title=self.translator.translate("Save profile archive"),
+            file_name=f"{profile.display_name}.zip",
+            file_type=ft.FilePickerFileType.CUSTOM,
+            allowed_extensions=["zip"],
+        )
+        if not path:
+            return
+        try:
+            self.import_export_service.export_profile(
+                profile_id,
+                path,
+                include_secrets=include_secrets,
+            )
+        except (OSError, ValueError, LookupError, RuntimeError) as error:
+            self._show_message(
+                self.translator.translate("Export failed: {error}").format(error=error)
+            )
+        else:
+            self._show_message(self.translator.translate("Profile exported"))
+
+    async def _on_merge_profiles(
+        self,
+        profile_ids: list[int],
+        output_name: str,
+    ) -> None:
+        """Merge selected sessions into managed storage."""
+        try:
+            await self.import_export_service.merge_profiles(
+                profile_ids,
+                output_name,
+                self.settings.profile_storage_path,
+            )
+            self._profile_status = self.translator.translate("Sessions merged")
+        except (OSError, ValueError, LookupError, RuntimeError) as error:
+            self._profile_status = self.translator.translate(
+                "Merge failed: {error}"
+            ).format(error=error)
+        self._refresh_profiles()
+
+    def _on_split_profile(self, profile_id: int) -> None:
+        """Split a profile into separate profiles per account."""
+        try:
+            if not self.settings.profile_storage_path:
+                raise ValueError("Set the profile storage directory in Settings.")
+            self.import_export_service.split_profile(
+                profile_id,
+                self.settings.profile_storage_path,
+            )
+            self._profile_status = self.translator.translate("Session split")
+        except (OSError, ValueError, LookupError, RuntimeError) as error:
+            self._profile_status = self.translator.translate(
+                "Split failed: {error}"
+            ).format(error=error)
+        self._refresh_profiles()
+
+    def _refresh_profiles(self) -> None:
+        """Refresh profile rows after a registry or process action."""
+        if self._selected_index == 0:
+            self._accounts_page.update(self._get_visible_accounts())
+            self._content.content = self._page_builders[0]()
+            self.page.update()
+
+    def _on_search(self, query: str) -> None:
+        """Handle global search query."""
+        self._search_query = query
+        self._accounts_page.update(self._get_visible_accounts())
+        if self._selected_index == 0 and self._home_tab_index == 1:
+            self.page.update()
+
+    def _on_home_tab_change(self, selected_index: int) -> None:
+        """Remember which Home tab should remain selected after an update."""
+        self._home_tab_index = selected_index
+
+    async def _on_refresh_accounts(self, profile_id: int | None = None) -> None:
+        """Refresh account metadata for a profile or all profiles."""
+        profiles = self.telegram_service.list_profiles()
+        selected = (
+            [profile for profile in profiles if profile.id == profile_id]
+            if profile_id is not None
+            else profiles
+        )
+        self._account_refresh_status = self.translator.translate(
+            "Refreshing accounts..."
+        )
+        self._accounts_page.update(
+            self._get_visible_accounts(),
+            refresh_status=self._account_refresh_status,
+        )
+        self.page.update()
+        refreshed = 0
+        unavailable = 0
+        try:
+            for profile in selected:
+                proxy_config = self._profile_proxy_config(profile.id)
+                if profile.source_type == PROFILE_SOURCE_TELETHON:
+                    result = await self.telethon_session_service.refresh_profile(
+                        profile,
+                        proxy_config,
+                    )
+                    refreshed += int(result.account is not None)
+                    unavailable += int(result.status != "Ready")
+                else:
+                    accounts = await self.account_service.refresh_all_accounts(
+                        profile.id,
+                        proxy_config,
+                    )
+                    refreshed += len(accounts)
+                    unavailable += sum(
+                        1
+                        for account in accounts
+                        if account.status in {"LoginRequired", "LaunchError"}
+                    )
+        except (OSError, ValueError, RuntimeError, LookupError) as error:
+            self._show_message(
+                self.translator.translate("Account refresh failed: {error}").format(
+                    error=error
+                )
+            )
+        else:
+            self._show_message(
+                self.translator.translate(
+                    "Refresh complete: {count} checked, {unavailable} unavailable."
+                ).format(count=refreshed, unavailable=unavailable)
+            )
+        finally:
+            self._account_refresh_status = ""
+            self._accounts_page.update(
+                self._get_visible_accounts(),
+                refresh_status=self._account_refresh_status,
+            )
+            self.page.update()
+
+    def _on_account_status_filter(self, value: str) -> None:
+        """Filter the global account list by its explicit authorization status."""
+        if value not in {"all", "available", "unavailable", "unknown"}:
+            raise ValueError("The selected account status filter is invalid.")
+        self._account_status_filter = value
+        self._accounts_page.update(
+            self._get_visible_accounts(),
+            status_filter=value,
+            refresh_status=self._account_refresh_status,
+        )
+        self.page.update()
+
+    def _on_copy_field(self, text: str) -> None:
+        """Copy text to clipboard."""
+        self.page.set_clipboard(text)
+        self._show_message(self.translator.translate("Copied to clipboard"))
+
+    def _show_message(self, message: str) -> None:
+        """Show a short status message using the current Flet dialog API."""
+        self.page.show_dialog(ft.SnackBar(content=ft.Text(message)))
+
+    def _on_add_proxy(
+        self,
+        name: str,
+        proxy_type: str,
+        host: str,
+        port: int,
+        username: str | None,
+        password: str | None,
+        rdns: bool,
+    ) -> bool:
+        """Add a new proxy."""
+        try:
+            self.proxy_service.add_proxy(
+                name, proxy_type, host, port, username, password, rdns
+            )
+            self._refresh_proxies_page()
+        except (OSError, ValueError, LookupError) as error:
+            self._show_message(
+                self.translator.translate("Operation failed: {error}").format(
+                    error=error
+                )
+            )
+            return False
+        return True
+
+    def _on_edit_proxy(
+        self,
+        proxy_id: int,
+        name: str,
+        proxy_type: str,
+        host: str,
+        port: int,
+        username: str | None,
+        password: str | None,
+        rdns: bool,
+    ) -> bool:
+        """Edit a proxy."""
+        try:
+            self.proxy_service.update_proxy(
+                proxy_id,
+                name,
+                proxy_type,
+                host,
+                port,
+                username,
+                password,
+                rdns,
+            )
+            self._refresh_proxies_page()
+        except (OSError, ValueError, LookupError) as error:
+            self._show_message(
+                self.translator.translate("Operation failed: {error}").format(
+                    error=error
+                )
+            )
+            return False
+        return True
