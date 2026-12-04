@@ -430,3 +430,151 @@ class TelethonSessionService:
                 last_checked_at=datetime.now(timezone.utc),
             )
         )
+
+    def _update_existing_status(
+        self,
+        profile_id: int,
+        status: str,
+    ) -> AccountRecord | None:
+        """Update cached account status when a session check cannot authorize."""
+        accounts = self._account_repository.list_accounts(profile_id)
+        if not accounts:
+            return None
+        account = accounts[0]
+        account.status = status
+        account.last_checked_at = datetime.now(timezone.utc)
+        return self._account_repository.upsert_account(account)
+
+    def _require_active_login(self) -> TelegramClient:
+        if self._client is None or self._phone is None or self._phone_code_hash is None:
+            raise RuntimeError("No phone login is waiting for input.")
+        return self._client
+
+    @staticmethod
+    def _create_client(
+        session_file: Path,
+        *,
+        unique_id: str,
+        proxy_config: tuple | None,
+    ) -> TelegramClient:
+        api = API.TelegramDesktop.Generate(
+            system="windows",
+            unique_id=unique_id,
+        )
+        return TelegramClient(
+            str(session_file),
+            api=api,
+            api_id=api.api_id,
+            api_hash=api.api_hash,
+            proxy=proxy_config,
+        )
+
+    @staticmethod
+    def _normalize_phone(phone_number: str) -> str:
+        phone = re.sub(r"[ ()-]", "", phone_number.strip())
+        if not re.fullmatch(r"\+[1-9]\d{7,14}", phone):
+            raise LoginFlowError("phone_invalid")
+        return phone
+
+    @staticmethod
+    def _error_code(error: Exception) -> str:
+        if isinstance(error, PhoneNumberInvalidError):
+            return "phone_invalid"
+        if isinstance(error, PhoneCodeInvalidError):
+            return "code_invalid"
+        if isinstance(error, PhoneCodeExpiredError):
+            return "code_expired"
+        if isinstance(error, PasswordHashInvalidError):
+            return "password_invalid"
+        if isinstance(error, FloodWaitError):
+            return "rate_limited"
+        if isinstance(error, (OSError, TimeoutError)):
+            return "connection_failed"
+        if isinstance(error, RPCError):
+            return "telegram_rejected"
+        return "login_failed"
+
+    @staticmethod
+    def _display_name(user: object) -> str:
+        full_name = " ".join(
+            value
+            for value in (
+                getattr(user, "first_name", None),
+                getattr(user, "last_name", None),
+            )
+            if value
+        ).strip()
+        if full_name:
+            return full_name
+        username = getattr(user, "username", None)
+        if username:
+            return f"@{username}"
+        return f"Telegram account {getattr(user, 'id', 'unknown')}"
+
+    def _unique_profile_path(self, display_name: str) -> Path:
+        safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", display_name.strip()).strip(" ._")
+        if not safe_name or safe_name.upper() in {
+            "CON",
+            "PRN",
+            "AUX",
+            "NUL",
+            *(f"COM{index}" for index in range(1, 10)),
+            *(f"LPT{index}" for index in range(1, 10)),
+        }:
+            safe_name = "telethon-session"
+        candidate = self._storage_directory / safe_name
+        suffix = 1
+        while candidate.exists():
+            candidate = self._storage_directory / f"{safe_name}_{suffix}"
+            suffix += 1
+        return candidate
+
+    @staticmethod
+    def _validate_source_file(source: Path) -> None:
+        if not source.is_file() or source.suffix.casefold() != ".session":
+            raise ValueError("Select a Telethon .session file.")
+        size = source.stat().st_size
+        if size <= 0 or size > MAX_SESSION_FILE_SIZE:
+            raise ValueError("Session files must be between 1 byte and 50 MB.")
+
+    @classmethod
+    def _copy_sqlite_snapshot(cls, source: Path, destination: Path) -> None:
+        source_uri = f"{source.as_uri()}?mode=ro"
+        try:
+            with closing(sqlite3.connect(source_uri, uri=True, timeout=5)) as source_db:
+                with closing(sqlite3.connect(destination)) as destination_db:
+                    source_db.backup(destination_db)
+        except sqlite3.Error as error:
+            raise ValueError(
+                "The selected .session file is not a valid SQLite session."
+            ) from error
+        cls._validate_session_database(destination)
+
+    @staticmethod
+    def _validate_session_database(session_file: Path) -> None:
+        try:
+            with closing(
+                sqlite3.connect(
+                    f"{session_file.as_uri()}?mode=ro",
+                    uri=True,
+                    timeout=5,
+                )
+            ) as connection:
+                integrity = connection.execute("PRAGMA quick_check").fetchone()
+                tables = {
+                    row[0]
+                    for row in connection.execute(
+                        "SELECT name FROM sqlite_master WHERE type = 'table'"
+                    )
+                }
+                session_count = (
+                    connection.execute("SELECT COUNT(*) FROM sessions").fetchone()[0]
+                    if "sessions" in tables
+                    else 0
+                )
+        except sqlite3.Error as error:
+            raise ValueError(
+                "The selected .session file is not a valid SQLite session."
+            ) from error
+        if integrity is None or integrity[0] != "ok" or not session_count:
+            raise ValueError("The selected .session file contains no session data.")
