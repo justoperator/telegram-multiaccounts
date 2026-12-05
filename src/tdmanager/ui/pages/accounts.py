@@ -174,3 +174,141 @@ def build_accounts_page(
         status_filter,
         timezone_name,
     )
+
+
+def _build_account_card(
+    translator: Translator,
+    account: AccountRecord,
+    on_copy: Callable[[str], None],
+    timezone_name: str = SYSTEM_TIMEZONE,
+) -> ft.Control:
+    """Build a card with separately copyable, non-secret account fields."""
+    status_colors = {
+        "Ready": ft.Colors.GREEN,
+        "LoginRequired": ft.Colors.ORANGE,
+        "LaunchError": ft.Colors.RED,
+        "Running": ft.Colors.BLUE,
+        "Unknown": ft.Colors.GREY,
+    }
+    status_color = status_colors.get(account.status, ft.Colors.GREY)
+    full_name = " ".join(
+        value for value in (account.first_name, account.last_name) if value
+    )
+    avatar: ft.Control
+    if account.avatar_path:
+        avatar = ft.Image(
+            src=account.avatar_path,
+            width=52,
+            height=52,
+            border_radius=26,
+            fit=ft.BoxFit.COVER,
+        )
+    else:
+        avatar = ft.Icon(
+            ft.Icons.PERSON,
+            size=28,
+            color=ft.Colors.ON_PRIMARY_CONTAINER,
+        )
+
+    fields = [
+        (translator.translate("First name"), account.first_name),
+        (translator.translate("Last name"), account.last_name),
+        (
+            translator.translate("Username"),
+            f"@{account.username}" if account.username else None,
+        ),
+        (translator.translate("Phone"), account.phone_number),
+        (translator.translate("Telegram ID"), str(account.telegram_id)),
+        (
+            translator.translate("Session ID"),
+            str(account.profile_id),
+        ),
+    ]
+
+    def field_row(label: str, value: str | None) -> ft.Control:
+        display_value = value or translator.translate("Unknown")
+        return ft.Row(
+            spacing=8,
+            controls=[
+                ft.Text(
+                    f"{label}:",
+                    size=12,
+                    width=110,
+                    color=ft.Colors.ON_SURFACE_VARIANT,
+                ),
+                ft.Text(display_value, size=13, selectable=True, expand=True),
+                ft.IconButton(
+                    icon=ft.Icons.CONTENT_COPY,
+                    tooltip=translator.translate("Copy {label}").format(label=label),
+                    disabled=not value,
+                    icon_size=16,
+                    on_click=lambda _, text=value: on_copy(text) if text else None,
+                ),
+            ],
+        )
+
+    return ft.Card(
+        elevation=1,
+        content=ft.Container(
+            padding=ft.Padding.all(12),
+            content=ft.Column(
+                spacing=8,
+                controls=[
+                    ft.Row(
+                        spacing=12,
+                        controls=[
+                            ft.Container(
+                                width=52,
+                                height=52,
+                                border_radius=26,
+                                bgcolor=ft.Colors.PRIMARY_CONTAINER,
+                                alignment=ft.Alignment.CENTER,
+                                content=avatar,
+                            ),
+                            ft.Column(
+                                spacing=2,
+                                expand=True,
+                                controls=[
+                                    ft.Text(
+                                        full_name or translator.translate("Unknown"),
+                                        size=16,
+                                        weight=ft.FontWeight.W_600,
+                                    ),
+                                    ft.Text(
+                                        translator.translate("Session {id}").format(
+                                            id=account.profile_id
+                                        ),
+                                        size=11,
+                                        color=ft.Colors.ON_SURFACE_VARIANT,
+                                    ),
+                                ],
+                            ),
+                            ft.Container(
+                                padding=ft.Padding.symmetric(horizontal=8, vertical=4),
+                                border_radius=12,
+                                bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
+                                content=ft.Text(
+                                    translator.translate(account.status),
+                                    size=12,
+                                    color=status_color,
+                                ),
+                            ),
+                        ],
+                    ),
+                    ft.Divider(height=1, color=ft.Colors.OUTLINE_VARIANT),
+                    *[field_row(label, value) for label, value in fields],
+                    ft.Text(
+                        translator.translate("Last checked: {time}").format(
+                            time=format_datetime(
+                                account.last_checked_at,
+                                timezone_name,
+                            )
+                            or translator.translate("Never")
+                        ),
+                        size=11,
+                        color=ft.Colors.ON_SURFACE_VARIANT,
+                    ),
+                ],
+            ),
+        ),
+    )
