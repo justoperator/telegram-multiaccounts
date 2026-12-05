@@ -80,3 +80,176 @@ def build_home_page(
             ],
         ),
     )
+
+
+def _build_sessions(
+    translator: Translator,
+    profiles: Sequence[ProfileRecord],
+    profile_summaries: Mapping[int, tuple[int | None, str]],
+    on_add: Callable[[str], None],
+    on_launch: Callable[[int], None],
+    on_remove: Callable[[int], None],
+    on_rename: Callable[[int, str], None],
+    on_pick_folder: Callable[[ft.TextField], Awaitable[None]],
+    on_pick_import: Callable[[], Awaitable[None]],
+    on_export: Callable[[int], None],
+    on_extract: Callable[[int], None],
+    on_merge: Callable[[Sequence[ProfileRecord]], None],
+    on_split: Callable[[Sequence[ProfileRecord]], None],
+    on_pick_session: Callable[[], Awaitable[None]],
+    on_phone_login: Callable[[], None],
+    status: str,
+    is_running: Callable[[int], bool],
+) -> ft.Control:
+    path_field = ft.TextField(
+        label=translator.translate("Profile folder"),
+        hint_text=translator.translate("Select a folder containing tdata"),
+        dense=True,
+        expand=True,
+        on_submit=lambda event: submit_path(event.control.value),
+    )
+
+    def submit_path(value: str) -> None:
+        if value and value.strip():
+            on_add(value)
+            path_field.value = ""
+
+    tdata_profiles = [
+        profile for profile in profiles if profile.source_type == PROFILE_SOURCE_TDATA
+    ]
+    actions = [
+        ft.OutlinedButton(
+            content=ft.Row(
+                tight=True,
+                spacing=6,
+                controls=[
+                    ft.Icon(ft.Icons.UPLOAD_FILE),
+                    ft.Text(translator.translate("Import")),
+                ],
+            ),
+            tooltip=translator.translate("Import TData profile from a ZIP archive"),
+            on_click=lambda _: on_pick_import(),
+        ),
+        ft.OutlinedButton(
+            content=ft.Row(
+                tight=True,
+                spacing=6,
+                controls=[
+                    ft.Icon(ft.Icons.DOWNLOAD_OUTLINED),
+                    ft.Text(translator.translate("Import .session")),
+                ],
+            ),
+            tooltip=translator.translate("Import Telethon session files"),
+            on_click=lambda _: on_pick_session(),
+        ),
+        ft.OutlinedButton(
+            content=ft.Row(
+                tight=True,
+                spacing=6,
+                controls=[
+                    ft.Icon(ft.Icons.PHONE_ANDROID),
+                    ft.Text(translator.translate("Phone login")),
+                ],
+            ),
+            on_click=lambda _: on_phone_login(),
+        ),
+        ft.OutlinedButton(
+            content=ft.Row(
+                tight=True,
+                spacing=6,
+                controls=[
+                    ft.Icon(ft.Icons.MERGE_TYPE),
+                    ft.Text(translator.translate("Merge")),
+                ],
+            ),
+            disabled=len(tdata_profiles) < 2,
+            on_click=lambda _: on_merge(tdata_profiles),
+        ),
+        ft.OutlinedButton(
+            content=ft.Row(
+                tight=True,
+                spacing=6,
+                controls=[
+                    ft.Icon(ft.Icons.CALL_SPLIT),
+                    ft.Text(translator.translate("Split")),
+                ],
+            ),
+            disabled=not tdata_profiles,
+            on_click=lambda _: on_split(tdata_profiles),
+        ),
+    ]
+
+    controls: list[ft.Control] = [
+        ft.Row(
+            spacing=8,
+            controls=[
+                path_field,
+                ft.IconButton(
+                    icon=ft.Icons.FOLDER_OPEN_OUTLINED,
+                    tooltip=translator.translate("Browse"),
+                    on_click=lambda _: on_pick_folder(path_field),
+                ),
+                ft.FilledButton(
+                    content=ft.Icon(ft.Icons.ADD),
+                    tooltip=translator.translate("Add existing session"),
+                    on_click=lambda _: submit_path(path_field.value),
+                ),
+            ],
+        ),
+        ft.Text(
+            translator.translate(
+                "Authorization state is unknown until checked by a trusted method."
+            ),
+            size=11,
+            color=ft.Colors.ON_SURFACE_VARIANT,
+        ),
+        ft.Row(spacing=8, wrap=True, controls=actions),
+    ]
+    if status:
+        controls.append(ft.Text(status, size=12, color=ft.Colors.PRIMARY))
+    if not profiles:
+        controls.append(
+            ft.Container(
+                alignment=ft.Alignment.CENTER,
+                expand=True,
+                content=ft.Column(
+                    alignment=ft.MainAxisAlignment.CENTER,
+                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                    spacing=8,
+                    controls=[
+                        ft.Icon(
+                            ft.Icons.FOLDER_OPEN_OUTLINED,
+                            color=ft.Colors.OUTLINE_VARIANT,
+                            size=36,
+                        ),
+                        ft.Text(
+                            translator.translate("No profiles imported yet"),
+                            size=15,
+                            weight=ft.FontWeight.W_600,
+                        ),
+                    ],
+                ),
+            )
+        )
+    else:
+        controls.append(
+            ft.ListView(
+                expand=True,
+                spacing=6,
+                controls=[
+                    _profile_row(
+                        translator,
+                        profile,
+                        profile_summaries.get(profile.id, (None, "")),
+                        on_launch,
+                        on_remove,
+                        on_rename,
+                        on_export,
+                        on_extract,
+                        is_running(profile.id),
+                    )
+                    for profile in profiles
+                ],
+            )
+        )
+    return ft.Column(expand=True, spacing=10, controls=controls)

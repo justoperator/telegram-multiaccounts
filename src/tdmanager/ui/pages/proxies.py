@@ -176,3 +176,198 @@ def build_proxies_page(
             ),
         ],
     )
+
+
+def _empty_state(
+    translator: Translator,
+    message: str,
+    icon: str,
+) -> ft.Control:
+    """Build a quiet empty state for proxy sections."""
+    return ft.Container(
+        padding=ft.Padding.symmetric(horizontal=16, vertical=22),
+        border_radius=14,
+        bgcolor=ft.Colors.SURFACE_CONTAINER_LOW,
+        content=ft.Row(
+            spacing=10,
+            controls=[
+                ft.Icon(icon, color=ft.Colors.OUTLINE),
+                ft.Text(
+                    translator.translate(message),
+                    color=ft.Colors.ON_SURFACE_VARIANT,
+                ),
+            ],
+        ),
+    )
+
+
+class _ProxyForm(ft.Column):
+    """Form for adding/editing a proxy."""
+
+    def __init__(
+        self,
+        translator: Translator,
+        on_submit: Callable[[str, str, str, int, str | None, str | None, bool], bool],
+        proxy: ProxyRecord | None = None,
+    ):
+        super().__init__(spacing=12, tight=True)
+        self.translator = translator
+        self.on_submit = on_submit
+        self.proxy = proxy
+
+        self.name_field = ft.TextField(
+            label=translator.translate("Name"),
+            value=proxy.name if proxy else "",
+            dense=True,
+            expand=True,
+        )
+        self.type_dropdown = ft.Dropdown(
+            label=translator.translate("Type"),
+            value=proxy.proxy_type if proxy else "socks5",
+            width=150,
+            options=[
+                ft.dropdown.Option("socks5", "SOCKS5"),
+                ft.dropdown.Option("socks4", "SOCKS4"),
+                ft.dropdown.Option("http", "HTTP"),
+            ],
+        )
+        self.host_field = ft.TextField(
+            label=translator.translate("Host"),
+            value=proxy.host if proxy else "",
+            dense=True,
+            expand=True,
+        )
+        self.port_field = ft.TextField(
+            label=translator.translate("Port"),
+            value=str(proxy.port) if proxy else "",
+            dense=True,
+            input_filter=ft.NumbersOnlyInputFilter(),
+            width=120,
+        )
+        self.username_field = ft.TextField(
+            label=translator.translate("Username (optional)"),
+            value=proxy.username if proxy else "",
+            dense=True,
+            expand=True,
+        )
+        self.password_field = ft.TextField(
+            label=translator.translate("Password (optional)"),
+            value=proxy.password if proxy else "",
+            dense=True,
+            password=True,
+            can_reveal_password=True,
+            expand=True,
+        )
+        self.rdns_checkbox = ft.Checkbox(
+            label=translator.translate("Remote DNS (rdns)"),
+            value=proxy.rdns if proxy else True,
+        )
+
+        self.controls = [
+            ft.Row(
+                spacing=8,
+                controls=[
+                    self.name_field,
+                    self.type_dropdown,
+                ],
+            ),
+            ft.Row(
+                spacing=8,
+                controls=[
+                    self.host_field,
+                    self.port_field,
+                ],
+            ),
+            ft.Row(
+                spacing=8,
+                controls=[
+                    self.username_field,
+                    self.password_field,
+                ],
+            ),
+            self.rdns_checkbox,
+        ]
+
+    def _submit(self, _: ft.ControlEvent) -> None:
+        self.name_field.error_text = None
+        self.host_field.error_text = None
+        self.port_field.error_text = None
+        name = (self.name_field.value or "").strip()
+        host = (self.host_field.value or "").strip()
+        username = (self.username_field.value or "").strip() or None
+        password = (self.password_field.value or "").strip() or None
+
+        if not name:
+            self.name_field.error_text = self.translator.translate(
+                "A proxy name is required."
+            )
+        if not host:
+            self.host_field.error_text = self.translator.translate(
+                "Proxy host is required."
+            )
+        try:
+            port = int(self.port_field.value) if self.port_field.value else 0
+        except ValueError:
+            port = 0
+        if not 1 <= port <= 65535:
+            self.port_field.error_text = self.translator.translate(
+                "Port must be between 1 and 65535"
+            )
+        if (
+            self.name_field.error_text
+            or self.host_field.error_text
+            or self.port_field.error_text
+        ):
+            self.update()
+            return
+
+        self.on_submit(
+            name,
+            self.type_dropdown.value,
+            host,
+            port,
+            username,
+            password,
+            self.rdns_checkbox.value,
+        )
+
+
+def _show_add_dialog(
+    page: ft.Page,
+    translator: Translator,
+    on_add: Callable[[str, str, str, int, str | None, str | None, bool], bool],
+) -> None:
+    """Keep proxy creation in a focused modal instead of the page flow."""
+
+    def save(
+        name: str,
+        proxy_type: str,
+        host: str,
+        port: int,
+        username: str | None,
+        password: str | None,
+        rdns: bool,
+    ) -> bool:
+        if on_add(name, proxy_type, host, port, username, password, rdns):
+            page.pop_dialog()
+            return True
+        return False
+
+    form = _ProxyForm(translator, save)
+    page.show_dialog(
+        ft.AlertDialog(
+            modal=True,
+            title=ft.Text(translator.translate("Add Proxy")),
+            content=ft.Container(width=520, content=form),
+            actions=[
+                ft.TextButton(
+                    translator.translate("Cancel"),
+                    on_click=lambda _: page.pop_dialog(),
+                ),
+                ft.FilledButton(
+                    translator.translate("Add"),
+                    on_click=form._submit,
+                ),
+            ],
+        )
+    )
