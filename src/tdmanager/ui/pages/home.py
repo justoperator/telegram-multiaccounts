@@ -253,3 +253,133 @@ def _build_sessions(
             )
         )
     return ft.Column(expand=True, spacing=10, controls=controls)
+
+
+def _profile_row(
+    translator: Translator,
+    profile: ProfileRecord,
+    summary: tuple[int | None, str],
+    on_launch: Callable[[int], None],
+    on_remove: Callable[[int], None],
+    on_rename: Callable[[int, str], None],
+    on_export: Callable[[int], None],
+    on_extract: Callable[[int], None],
+    running: bool,
+) -> ft.Control:
+    """Build a session row with explicit account and proxy summaries."""
+    account_count, proxy_name = summary
+    is_telethon = profile.source_type != PROFILE_SOURCE_TDATA
+    source_label = translator.translate(
+        "Telethon session" if is_telethon else "TData profile"
+    )
+    account_label = (
+        translator.translate("Accounts: Unknown")
+        if account_count is None
+        else translator.translate("Accounts: {count}").format(count=account_count)
+    )
+    if proxy_name:
+        proxy_label = (
+            "Proxy configured: {name}"
+            if not is_telethon
+            else "Proxy configured: {name} (Telethon only)"
+        )
+        proxy_summary = translator.translate(proxy_label).format(name=proxy_name)
+    else:
+        proxy_summary = translator.translate("No proxy assigned")
+    details = [
+        ft.Text(
+            f"{account_label} · {source_label}",
+            size=11,
+            color=ft.Colors.ON_SURFACE_VARIANT,
+        )
+    ]
+    if is_telethon:
+        details.append(
+            ft.Text(
+                translator.translate(
+                    "Phone login creates a Telethon session. To launch in Telegram "
+                    "Desktop, import a TData profile."
+                ),
+                size=11,
+                color=ft.Colors.ON_SURFACE_VARIANT,
+            )
+        )
+    details.append(
+        ft.Text(
+            proxy_summary,
+            size=11,
+            color=ft.Colors.ON_SURFACE_VARIANT,
+        )
+    )
+    row_controls = [
+        ft.Icon(
+            ft.Icons.CHECK_CIRCLE_OUTLINE
+            if running
+            else ft.Icons.DESKTOP_WINDOWS_OUTLINED,
+            color=ft.Colors.PRIMARY,
+        ),
+        ft.Column(
+            expand=True,
+            spacing=0,
+            controls=[
+                ft.TextField(
+                    value=profile.display_name,
+                    label=translator.translate("Session name"),
+                    dense=True,
+                    on_submit=lambda event: on_rename(profile.id, event.control.value),
+                ),
+                *details,
+            ],
+        ),
+        ft.Text(
+            translator.translate("Running")
+            if running
+            else translator.translate("Stopped"),
+            size=11,
+            color=ft.Colors.PRIMARY,
+        ),
+    ]
+    if not is_telethon:
+        row_controls.append(
+            ft.IconButton(
+                icon=ft.Icons.PLAY_ARROW,
+                tooltip=translator.translate("Launch"),
+                on_click=lambda _: on_launch(profile.id),
+            )
+        )
+    row_controls.extend(
+        [
+            ft.IconButton(
+                icon=ft.Icons.DOWNLOAD,
+                tooltip=translator.translate(
+                    "Export profile as metadata or a full sensitive archive"
+                ),
+                disabled=is_telethon,
+                on_click=lambda _: on_export(profile.id),
+            ),
+            ft.IconButton(
+                icon=ft.Icons.PERSON,
+                tooltip=translator.translate(
+                    "Read account IDs from the profile's TData files"
+                ),
+                disabled=is_telethon,
+                on_click=lambda _: on_extract(profile.id),
+            ),
+            ft.IconButton(
+                icon=ft.Icons.LINK_OFF,
+                tooltip=translator.translate(
+                    "Unlink profile from this app; keep files on disk"
+                ),
+                on_click=lambda _: on_remove(profile.id),
+            ),
+        ]
+    )
+    return ft.Container(
+        padding=ft.Padding.symmetric(horizontal=10, vertical=6),
+        border=ft.Border.all(1, ft.Colors.OUTLINE_VARIANT),
+        border_radius=10,
+        content=ft.Row(
+            spacing=8,
+            controls=row_controls,
+        ),
+    )

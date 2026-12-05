@@ -371,3 +371,216 @@ def _show_add_dialog(
             ],
         )
     )
+
+
+def _show_import_dialog(
+    page: ft.Page,
+    translator: Translator,
+    on_import_files: Callable[[], Awaitable[None]],
+    on_import_text: Callable[[str], bool],
+) -> None:
+    """Offer file import and direct cURL/URL paste in one focused dialog."""
+    proxy_text = ft.TextField(
+        label=translator.translate("Proxy URLs or cURL commands"),
+        hint_text=translator.translate("One proxy or cURL command per line"),
+        multiline=True,
+        min_lines=3,
+        max_lines=7,
+        autofocus=True,
+    )
+
+    async def choose_files(_: ft.ControlEvent) -> None:
+        page.pop_dialog()
+        await on_import_files()
+
+    def import_text(_: ft.ControlEvent) -> None:
+        if on_import_text(proxy_text.value):
+            page.pop_dialog()
+
+    page.show_dialog(
+        ft.AlertDialog(
+            modal=True,
+            title=ft.Text(translator.translate("Import proxies")),
+            content=ft.Container(
+                width=520,
+                content=ft.Column(
+                    tight=True,
+                    spacing=10,
+                    controls=[
+                        ft.Text(
+                            translator.translate(
+                                "Supports cURL, text, XML, CSV, and JSON exports."
+                            ),
+                            size=12,
+                            color=ft.Colors.ON_SURFACE_VARIANT,
+                        ),
+                        proxy_text,
+                    ],
+                ),
+            ),
+            actions=[
+                ft.TextButton(
+                    translator.translate("Choose files"),
+                    on_click=choose_files,
+                ),
+                ft.TextButton(
+                    translator.translate("Cancel"),
+                    on_click=lambda _: page.pop_dialog(),
+                ),
+                ft.FilledButton(
+                    translator.translate("Import"),
+                    on_click=import_text,
+                ),
+            ],
+        )
+    )
+
+
+def _proxy_status_color(proxy: ProxyRecord) -> str:
+    """Return a color for the proxy's latest connectivity result."""
+    if not proxy.is_active or not proxy.last_tested_at or not proxy.test_result:
+        return ft.Colors.GREY
+    if "succeeded" in proxy.test_result.lower():
+        return ft.Colors.GREEN
+    return ft.Colors.RED
+
+
+def _build_proxy_row(
+    page: ft.Page,
+    translator: Translator,
+    proxy: ProxyRecord,
+    assignment_map: dict[int, ProfileProxyAssignment],
+    profiles: Sequence[ProfileRecord],
+    on_edit: Callable[[int, str, str, str, int, str | None, str | None, bool], bool],
+    on_get_proxy: Callable[[int], ProxyRecord | None],
+    on_delete: Callable[[int], None],
+    on_test: Callable[[int], Awaitable[None] | None],
+    on_assign: Callable[[int, int], None],
+    timezone_name: str = SYSTEM_TIMEZONE,
+) -> ft.Control:
+    """Build a compact proxy card with actions grouped by purpose."""
+    selected_profile = next(
+        (
+            str(profile_id)
+            for profile_id, assignment in assignment_map.items()
+            if assignment.proxy_id == proxy.id
+        ),
+        None,
+    )
+    assignment_picker = ft.Dropdown(
+        hint_text=translator.translate("Assign to session"),
+        value=selected_profile,
+        dense=True,
+        expand=True,
+        options=[
+            ft.DropdownOption(key=str(profile.id), text=profile.display_name)
+            for profile in profiles
+        ],
+        on_select=lambda event: assign(event),
+    )
+
+    def assign(_: ft.ControlEvent) -> None:
+        if assignment_picker.value:
+            on_assign(int(assignment_picker.value), proxy.id)
+
+    def edit(_: ft.ControlEvent) -> None:
+        proxy_with_credentials = on_get_proxy(proxy.id)
+        if proxy_with_credentials is not None:
+            _show_edit_dialog(
+                page,
+                translator,
+                proxy_with_credentials,
+                on_edit,
+            )
+
+    test_status = ""
+    if proxy.last_tested_at:
+        test_status = translator.translate("Tested: {time}").format(
+            time=format_datetime(proxy.last_tested_at, timezone_name)
+        )
+        if proxy.test_result and "succeeded" in proxy.test_result.lower():
+            test_status += " ✓"
+        elif proxy.test_result:
+            test_status += " ✗"
+
+    return ft.Container(
+        padding=ft.Padding.all(14),
+        border_radius=14,
+        bgcolor=ft.Colors.SURFACE_CONTAINER_LOW,
+        content=ft.Column(
+            spacing=8,
+            controls=[
+                ft.Row(
+                    spacing=10,
+                    controls=[
+                        ft.Container(
+                            width=8,
+                            height=8,
+                            border_radius=4,
+                            bgcolor=_proxy_status_color(proxy),
+                        ),
+                        ft.Icon(
+                            ft.Icons.DNS_OUTLINED,
+                            color=ft.Colors.PRIMARY,
+                        ),
+                        ft.Column(
+                            spacing=1,
+                            expand=True,
+                            controls=[
+                                ft.Text(
+                                    proxy.name,
+                                    size=15,
+                                    weight=ft.FontWeight.W_600,
+                                ),
+                                ft.Text(
+                                    f"{proxy.proxy_type.upper()}  ·  "
+                                    f"{proxy.host}:{proxy.port}",
+                                    size=12,
+                                    color=ft.Colors.ON_SURFACE_VARIANT,
+                                ),
+                            ],
+                        ),
+                        ft.PopupMenuButton(
+                            icon=ft.Icons.MORE_VERT,
+                            items=[
+                                ft.PopupMenuItem(
+                                    content=translator.translate("Edit"),
+                                    icon=ft.Icons.EDIT,
+                                    on_click=edit,
+                                ),
+                                ft.PopupMenuItem(
+                                    content=translator.translate("Delete"),
+                                    icon=ft.Icons.DELETE,
+                                    on_click=lambda _: _confirm_delete(
+                                        page, translator, proxy, on_delete
+                                    ),
+                                ),
+                            ],
+                        ),
+                    ],
+                ),
+                ft.Row(
+                    spacing=6,
+                    controls=[
+                        assignment_picker,
+                        ft.IconButton(
+                            icon=ft.Icons.LINK,
+                            tooltip=translator.translate("Assign proxy to session"),
+                            disabled=not profiles,
+                            on_click=assign,
+                        ),
+                        ft.IconButton(
+                            icon=ft.Icons.SPEED,
+                            tooltip=translator.translate("Test"),
+                            on_click=lambda _: on_test(proxy.id),
+                        ),
+                        ft.Text(
+                            test_status,
+                            size=11,
+                            color=ft.Colors.ON_SURFACE_VARIANT,
+                        ),
+                    ],
+                ),
+            ],
+        ),
+    )
