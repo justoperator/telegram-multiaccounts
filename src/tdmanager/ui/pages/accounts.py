@@ -117,3 +117,60 @@ class AccountsPageView:
             ],
         )
         self.update(accounts)
+
+    def update(
+        self,
+        accounts: Sequence[AccountRecord],
+        search_query: str | None = None,
+        status_filter: str | None = None,
+        refresh_status: str = "",
+        timezone_name: str | None = None,
+    ) -> None:
+        """Update results without replacing the focused search control."""
+        if search_query is not None and self.search_field.value != search_query:
+            self.search_field.value = search_query
+        if status_filter is not None:
+            self.status_filter.value = status_filter
+        self.refresh_text.value = refresh_status
+        self.refresh_text.visible = bool(refresh_status)
+        if timezone_name is not None:
+            self.timezone_name = timezone_name
+        self.count_text.value = self.translator.translate(
+            "Found {count} accounts"
+        ).format(count=len(accounts))
+        self.list_view.controls = [
+            _build_account_card(
+                self.translator,
+                account,
+                self.on_copy,
+                self.timezone_name,
+            )
+            for account in accounts
+        ]
+        self.list_view.visible = bool(accounts)
+        self.empty_state.visible = not accounts
+
+
+def build_accounts_page(
+    translator: Translator,
+    accounts: Sequence[AccountRecord],
+    search_query: str,
+    on_search: Callable[[str], None],
+    on_refresh: Callable[[int | None], Awaitable[None] | None],
+    on_copy: Callable[[str], None],
+    on_status_filter: Callable[[str], None] | None = None,
+    status_filter: str = "all",
+    timezone_name: str = SYSTEM_TIMEZONE,
+) -> AccountsPageView:
+    """Build the global account list and its persistent search controls."""
+    return AccountsPageView(
+        translator,
+        accounts,
+        search_query,
+        on_search,
+        on_refresh,
+        on_copy,
+        on_status_filter,
+        status_filter,
+        timezone_name,
+    )
