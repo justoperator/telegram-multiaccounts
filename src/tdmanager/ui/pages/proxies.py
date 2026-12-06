@@ -584,3 +584,162 @@ def _build_proxy_row(
             ],
         ),
     )
+
+
+def _build_assignment_row(
+    translator: Translator,
+    assignment: ProfileProxyAssignment,
+    proxy_map: dict[int, ProxyRecord],
+    profiles: Sequence[ProfileRecord],
+    on_remove: Callable,
+) -> ft.Control:
+    """Build a row for a proxy assignment."""
+
+    proxy = proxy_map.get(assignment.proxy_id)
+    profile = next((p for p in profiles if p.id == assignment.profile_id), None)
+
+    desktop_profile = (
+        profile is not None and profile.source_type == PROFILE_SOURCE_TDATA
+    )
+    applied_status = translator.translate(
+        "Proxy assigned" if desktop_profile else "Telethon only"
+    )
+    applied_color = ft.Colors.ON_SURFACE_VARIANT
+
+    return ft.Container(
+        padding=ft.Padding.symmetric(horizontal=12, vertical=8),
+        border=ft.Border(bottom=ft.BorderSide(1, ft.Colors.OUTLINE_VARIANT)),
+        content=ft.Row(
+            spacing=12,
+            controls=[
+                ft.Icon(
+                    ft.Icons.LINK,
+                    color=ft.Colors.PRIMARY,
+                ),
+                ft.Column(
+                    spacing=2,
+                    expand=True,
+                    controls=[
+                        ft.Text(
+                            (
+                                f"{profile.display_name if profile else 'Unknown'} → "
+                                f"{proxy.name if proxy else 'Unknown'}"
+                            ),
+                            size=13,
+                            weight=ft.FontWeight.W_500,
+                        ),
+                        ft.Text(
+                            (
+                                f"{proxy.proxy_type.upper()}://{proxy.host}:{proxy.port}"
+                                if proxy
+                                else ""
+                            ),
+                            size=11,
+                            color=ft.Colors.ON_SURFACE_VARIANT,
+                        ),
+                    ],
+                ),
+                ft.Container(
+                    padding=ft.Padding.symmetric(horizontal=8, vertical=2),
+                    border_radius=12,
+                    bgcolor=applied_color + "20",
+                    content=ft.Text(
+                        applied_status,
+                        size=11,
+                        color=applied_color,
+                        weight=ft.FontWeight.W_500,
+                    ),
+                ),
+                ft.IconButton(
+                    icon=ft.Icons.LINK_OFF,
+                    tooltip=translator.translate("Remove assignment"),
+                    on_click=lambda _: on_remove(assignment.profile_id),
+                    icon_size=18,
+                ),
+            ],
+        ),
+    )
+
+
+def _show_edit_dialog(
+    page: ft.Page,
+    translator: Translator,
+    proxy: ProxyRecord,
+    on_edit: Callable[[int, str, str, str, int, str | None, str | None, bool], bool],
+) -> None:
+    """Edit a proxy in a focused modal."""
+
+    def save(
+        name: str,
+        proxy_type: str,
+        host: str,
+        port: int,
+        username: str | None,
+        password: str | None,
+        rdns: bool,
+    ) -> bool:
+        if not on_edit(
+            proxy.id,
+            name,
+            proxy_type,
+            host,
+            port,
+            username,
+            password,
+            rdns,
+        ):
+            return False
+        page.pop_dialog()
+        return True
+
+    form = _ProxyForm(translator, save, proxy)
+    page.show_dialog(
+        ft.AlertDialog(
+            modal=True,
+            title=ft.Text(translator.translate("Edit Proxy")),
+            content=ft.Container(width=520, content=form),
+            actions=[
+                ft.TextButton(
+                    translator.translate("Cancel"),
+                    on_click=lambda _: page.pop_dialog(),
+                ),
+                ft.FilledButton(
+                    translator.translate("Update"),
+                    on_click=form._submit,
+                ),
+            ],
+        )
+    )
+
+
+def _confirm_delete(
+    page: ft.Page,
+    translator: Translator,
+    proxy: ProxyRecord,
+    on_delete: Callable[[int], None],
+) -> None:
+    """Require confirmation before deleting a proxy definition."""
+
+    def delete(_: ft.ControlEvent) -> None:
+        page.pop_dialog()
+        on_delete(proxy.id)
+
+    page.show_dialog(
+        ft.AlertDialog(
+            modal=True,
+            title=ft.Text(translator.translate("Delete proxy?")),
+            content=ft.Text(
+                translator.translate("This also removes its saved session assignments.")
+            ),
+            actions=[
+                ft.TextButton(
+                    translator.translate("Cancel"),
+                    on_click=lambda _: page.pop_dialog(),
+                ),
+                ft.FilledButton(
+                    translator.translate("Delete"),
+                    on_click=delete,
+                ),
+            ],
+        )
+    )

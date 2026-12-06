@@ -383,3 +383,142 @@ def _profile_row(
             controls=row_controls,
         ),
     )
+
+
+def _show_merge_dialog(
+    page: ft.Page,
+    translator: Translator,
+    profiles: Sequence[ProfileRecord],
+    profile_summaries: Mapping[int, tuple[int | None, str]],
+    on_merge: Callable[[list[int], str], Awaitable[None]],
+) -> None:
+    """Select source sessions and a name for a merged session."""
+    name = ft.TextField(
+        label=translator.translate("Merged session name"),
+        value=translator.translate("Merged session"),
+        autofocus=True,
+    )
+    selections: list[ft.Checkbox] = []
+    selection_status = ft.Text(
+        translator.translate(
+            "The merged session is limited to 3 accounts. Actual profile contents "
+            "are checked again before merging."
+        ),
+        size=12,
+        color=ft.Colors.ON_SURFACE_VARIANT,
+    )
+
+    def selection_changed(event: ft.ControlEvent) -> None:
+        selected_count = sum(
+            profile_summaries.get(int(control.data), (None, ""))[0] or 0
+            for control in selections
+            if control.value
+        )
+        if selected_count > 3:
+            event.control.value = False
+            selection_status.value = translator.translate(
+                "You can merge at most 3 accounts."
+            )
+        else:
+            selection_status.value = translator.translate(
+                "Selected accounts: {count} of 3"
+            ).format(count=selected_count)
+        page.update()
+
+    selections.extend(
+        ft.Checkbox(
+            label=(
+                f"{profile.display_name}  ·  "
+                f"{profile_summaries.get(profile.id, (None, ''))[0] or 0}"
+            ),
+            value=False,
+            data=profile.id,
+            on_change=selection_changed,
+        )
+        for profile in profiles
+    )
+
+    async def merge(_: ft.ControlEvent) -> None:
+        profile_ids = [int(control.data) for control in selections if control.value]
+        selected_count = sum(
+            profile_summaries.get(profile_id, (None, ""))[0] or 0
+            for profile_id in profile_ids
+        )
+        if len(profile_ids) < 2 or not name.value.strip():
+            name.error_text = translator.translate(
+                "Select at least two sessions and enter a name."
+            )
+            page.update()
+            return
+        if selected_count > 3:
+            selection_status.value = translator.translate(
+                "You can merge at most 3 accounts."
+            )
+            page.update()
+            return
+        page.pop_dialog()
+        await on_merge(profile_ids, name.value.strip())
+
+    page.show_dialog(
+        ft.AlertDialog(
+            modal=True,
+            title=ft.Text(translator.translate("Merge sessions")),
+            content=ft.Column(
+                tight=True,
+                scroll=ft.ScrollMode.AUTO,
+                controls=[name, selection_status, *selections],
+            ),
+            actions=[
+                ft.TextButton(
+                    translator.translate("Cancel"),
+                    on_click=lambda _: page.pop_dialog(),
+                ),
+                ft.FilledButton(
+                    translator.translate("Merge"),
+                    on_click=merge,
+                ),
+            ],
+        )
+    )
+
+
+def _show_split_dialog(
+    page: ft.Page,
+    translator: Translator,
+    profiles: Sequence[ProfileRecord],
+    on_split: Callable[[int], None],
+) -> None:
+    """Choose one session to split into separate account sessions."""
+    selected = ft.Dropdown(
+        label=translator.translate("Session"),
+        options=[
+            ft.DropdownOption(key=str(profile.id), text=profile.display_name)
+            for profile in profiles
+        ],
+    )
+
+    def split(_: ft.ControlEvent) -> None:
+        if not selected.value:
+            selected.error_text = translator.translate("Select a session.")
+            page.update()
+            return
+        page.pop_dialog()
+        on_split(int(selected.value))
+
+    page.show_dialog(
+        ft.AlertDialog(
+            modal=True,
+            title=ft.Text(translator.translate("Split session")),
+            content=selected,
+            actions=[
+                ft.TextButton(
+                    translator.translate("Cancel"),
+                    on_click=lambda _: page.pop_dialog(),
+                ),
+                ft.FilledButton(
+                    translator.translate("Split"),
+                    on_click=split,
+                ),
+            ],
+        )
+    )
