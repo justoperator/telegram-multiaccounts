@@ -115,3 +115,48 @@ def test_proxy_form_accepts_empty_optional_credentials() -> None:
     assert len(submitted) == 1
     assert submitted[0][0:4] == ("Test proxy", "socks5", "127.0.0.1", 1080)
     assert submitted[0][4:6] == (None, None)
+
+
+def test_edit_proxy_dialog_prefills_saved_credentials() -> None:
+    """Load credentials only when requested and prefill the edit form."""
+    proxy = ProxyRecord(
+        id=1,
+        name="Test proxy",
+        proxy_type="socks5",
+        host="127.0.0.1",
+        port=1080,
+        username="saved-user",
+        password="saved-password",
+    )
+    page = Mock(spec=ft.Page)
+    get_proxy = Mock(return_value=proxy)
+    row = _build_proxy_row(
+        page,
+        Translator("en"),
+        ProxyRecord(
+            id=proxy.id,
+            name=proxy.name,
+            proxy_type=proxy.proxy_type,
+            host=proxy.host,
+            port=proxy.port,
+            username=None,
+            password=None,
+        ),
+        {},
+        [],
+        lambda *_: True,
+        get_proxy,
+        lambda *_: None,
+        lambda *_: None,
+        lambda *_: None,
+    )
+
+    edit_item = row.content.controls[0].controls[-1].items[0]
+    edit_item.on_click(None)
+
+    get_proxy.assert_called_once_with(proxy.id)
+    dialog = page.show_dialog.call_args.args[0]
+    form = dialog.content.content
+    assert isinstance(form, _ProxyForm)
+    assert form.username_field.value == "saved-user"
+    assert form.password_field.value == "saved-password"
