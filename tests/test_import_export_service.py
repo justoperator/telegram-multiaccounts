@@ -65,3 +65,71 @@ def test_archive_extraction_rejects_symbolic_links(tmp_path: Path) -> None:
         )
 
     assert not (tmp_path / "outside.txt").exists()
+
+
+def test_generated_profile_path_stays_inside_storage_and_is_unique(
+    tmp_path: Path,
+) -> None:
+    """Treat display names as labels rather than filesystem paths."""
+    service = create_service(tmp_path)
+    target = tmp_path / "profiles"
+    target.mkdir()
+
+    first = service._unique_profile_path(target, "../../Sensitive name")
+    first.mkdir()
+    second = service._unique_profile_path(target, "../../Sensitive name")
+
+    assert first.parent == target
+    assert second.parent == target
+    assert second != first
+
+
+def test_file_changes_are_refused_while_profile_is_running(tmp_path: Path) -> None:
+    """Do not perform session file operations while Telegram owns a profile."""
+    service = create_service(tmp_path, lambda profile_id: profile_id == 7)
+
+    with pytest.raises(RuntimeError, match="Close Telegram Desktop"):
+        service._ensure_stopped([7])
+
+    service._ensure_stopped([8])
+
+
+def test_merge_refuses_more_than_three_unique_accounts(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Reject oversized merges before creating or registering output."""
+    database = Database(tmp_path / "database.sqlite")
+    profile_repository = ProfileRepository(database)
+    account_repository = AccountRepository(database)
+    first = profile_repository.add_profile("First", str(tmp_path / "first"))
+    second = profile_repository.add_profile("Second", str(tmp_path / "second"))
+    desktops = {
+        str(tmp_path / "first" / "tdata"): SimpleNamespace(
+            isLoaded=lambda: True,
+            accounts=[SimpleNamespace(UserId=1), SimpleNamespace(UserId=2)],
+        ),
+        str(tmp_path / "second" / "tdata"): SimpleNamespace(
+            isLoaded=lambda: True,
+            accounts=[SimpleNamespace(UserId=3), SimpleNamespace(UserId=4)],
+        ),
+    }
+    service = ImportExportService(
+        profile_repository,
+        account_repository,
+        tmp_path / "profiles",
+    )
+    monkeypatch.setattr(
+        "tdmanager.services.import_export_service.TDesktop",
+        lambda path: desktops[path],
+    )
+    monkeypatch.setattr(
+        service,
+        "_publish_profile",
+        lambda *_args: pytest.fail("oversized merge must not be published"),
+    )
+
+    with pytest.raises(ValueError, match="more than 3 accounts"):
+        asyncio.run(service.merge_profiles([first.id, second.id], "Too many"))
+
+    database.engine.dispose()
