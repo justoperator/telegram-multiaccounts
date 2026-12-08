@@ -56,3 +56,60 @@ def test_imports_proxy_text_and_headered_csv(importer: ProxyImportService) -> No
     assert csv_proxy.name == "Office"
     assert csv_proxy.host == "proxy.test"
     assert csv_proxy.username == "alice"
+
+
+@pytest.mark.parametrize(
+    ("contents", "file_format", "expected_type"),
+    [
+        (
+            "<proxies><proxy><ip>proxy.test</ip><port>9000</port>"
+            "<type>socks5</type></proxy></proxies>",
+            ".xml",
+            "socks5",
+        ),
+        (
+            "<proxies><proxy>http://proxy.test:8080</proxy></proxies>",
+            ".xml",
+            "http",
+        ),
+        (
+            '[{"host":"proxy.test","port":1080,"type":"socks5"}]',
+            ".json",
+            "socks5",
+        ),
+        (
+            '{"Office":"http://proxy.test:3128"}',
+            ".json",
+            "http",
+        ),
+        (
+            "proxy.test,1080,alice,secret",
+            ".csv",
+            "socks5",
+        ),
+    ],
+)
+def test_imports_xml_json_and_simple_csv_variants(
+    importer: ProxyImportService,
+    contents: str,
+    file_format: str,
+    expected_type: str,
+) -> None:
+    """Handle structured and simplified export variants."""
+    proxy = importer.parse_text(contents, file_format)[0]
+
+    assert proxy.proxy_type == expected_type
+    assert proxy.host == "proxy.test"
+
+
+def test_import_rejects_unsupported_and_unsafe_input(
+    importer: ProxyImportService,
+) -> None:
+    """Reject unsupported schemes and XML entity declarations."""
+    with pytest.raises(ValueError, match="Unsupported proxy type"):
+        importer.parse_text("https://proxy.test:443")
+    with pytest.raises(ValueError, match="entity declarations"):
+        importer.parse_text(
+            '<!DOCTYPE x [<!ENTITY secret "value">]><proxies>&secret;</proxies>',
+            ".xml",
+        )

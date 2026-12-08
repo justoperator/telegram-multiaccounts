@@ -47,4 +47,25 @@ def test_search_matches_names_username_id_and_normalized_phone(
     assert [account.telegram_id for account in search.search("grace hopper")] == [
         654321
     ]
-# WIP: initial draft implementation
+
+
+def test_search_can_be_scoped_without_changing_global_default(
+    tmp_path: Path,
+) -> None:
+    """Keep global search as the default and allow an optional profile filter."""
+    repository = AccountRepository(Database(tmp_path / "database.sqlite"))
+    for profile_id, telegram_id in ((1, 101), (2, 102)):
+        repository.upsert_account(
+            AccountRecord(
+                profile_id=profile_id,
+                telegram_id=telegram_id,
+                username="same",
+                status="Unknown",
+            )
+        )
+    search = SearchService(repository)
+
+    assert len(search.search("@same")) == 2
+    assert [account.telegram_id for account in search.search("same", profile_id=2)] == [
+        102
+    ]

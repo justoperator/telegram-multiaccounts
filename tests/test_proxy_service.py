@@ -50,4 +50,65 @@ def test_proxy_credentials_are_encrypted_in_storage_and_hidden_from_lists(
     assert revealed is not None
     assert revealed.username == "synthetic-user"
     assert revealed.password == "synthetic-password"
-# WIP: initial draft implementation
+
+
+def test_proxy_test_uses_a_real_endpoint_check_without_applying_proxy(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test connectivity independently from a profile's saved assignment."""
+    service, repository = create_service(tmp_path)
+    proxy = service.add_proxy("Synthetic proxy", "socks5", "127.0.0.1", 1080)
+    checked: list[tuple[str, int, bool]] = []
+
+    def check(
+        _proxy,
+        host: str,
+        port: int,
+        use_tls: bool,
+        _timeout: float,
+    ) -> None:
+        checked.append((host, port, use_tls))
+
+    monkeypatch.setattr(service, "_check_proxy_endpoint", check)
+
+    success, message = asyncio.run(service.test_proxy(proxy))
+
+    assert success is True
+    assert "succeeded" in message
+    assert checked == [("api.telegram.org", 443, True)]
+    assert repository.get_proxy(proxy.id).test_result == message
+
+
+def test_test_all_proxies_checks_each_saved_proxy(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Run one batch operation over all saved proxy definitions."""
+    service, _ = create_service(tmp_path)
+    service.add_proxy("First", "socks5", "first.test", 1080)
+    service.add_proxy("Second", "http", "second.test", 8080)
+    checked: list[str] = []
+
+    async def fake_test(proxy):
+        checked.append(proxy.host)
+        return proxy.host == "first.test", "synthetic result"
+
+    monkeypatch.setattr(service, "test_proxy", fake_test)
+    results = asyncio.run(service.test_all_proxies(concurrency=2))
+
+    assert set(checked) == {"first.test", "second.test"}
+    assert {name: success for name, success, _ in results} == {
+        "First": True,
+        "Second": False,
+    }
+
+
+def test_test_all_proxies_rejects_nonpositive_concurrency(
+    tmp_path: Path,
+) -> None:
+    """Require a usable concurrency bound for batch proxy tests."""
+    service, _ = create_service(tmp_path)
+
+    with pytest.raises(ValueError, match="Concurrency"):
+        asyncio.run(service.test_all_proxies(concurrency=0))
