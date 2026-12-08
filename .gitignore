@@ -133,3 +133,73 @@ venv/
 ENV/
 env.bak/
 venv.bak/
+
+# Spyder project settings
+.spyderproject
+.spyproject
+
+# Rope project settings
+.ropeproject
+
+# MkDocs documentation
+/site
+
+# Flet local development state
+.flet/
+
+# Ruff cache
+.ruff_cache/
+
+# mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Pyre type checker
+.pyre/
+
+# pytype static type analyzer
+.pytype/
+
+# Cython debug symbols
+cython_debug/
+
+# PyCharm
+#  JetBrains specific template is maintained in a separate JetBrains.gitignore that can
+#  be found at https://github.com/github/gitignore/blob/main/Global/JetBrains.gitignore
+#  and can be added to the global gitignore or merged into this file.  For a more nuclear
+#  option (not recommended) you can uncomment the following to ignore the entire idea folder.
+#.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Flet
+storage/
+.github
+!.github/
+.github/*
+.github/copilot-instructions.md
+!.github/workflows/
+.github/workflows/*
+!.github/workflows/docs.yml
+AGENT.md
+
+# Local application data and profile exports
+database.sqlite
+database.sqlite-*
+*.sqlite*
+*.db
+settings.json
+profiles/
+exports/
+**/tdata/
+*.session*
+*.tdata
+*.tdata.zip
+tdata*.zip
+# Profile archives can contain authorization data.
+*.zip
