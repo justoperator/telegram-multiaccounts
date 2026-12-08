@@ -132,3 +132,35 @@ def test_launch_passes_loopback_proxy_link(
         assert captured["shell"] is False
     finally:
         service.close()
+
+
+def test_removing_profile_keeps_its_directory(tmp_path: Path) -> None:
+    """Unlink profile metadata without deleting the user's files."""
+    work_directory = tmp_path / "profile"
+    tdata_directory = work_directory / "tdata"
+    tdata_directory.mkdir(parents=True)
+    (tdata_directory / "key_data").touch()
+    service = create_service(tmp_path)
+    profile = service.register_profile(str(work_directory))
+
+    service.remove_profile(profile.id)
+
+    assert service.list_profiles() == []
+    assert tdata_directory.is_dir()
+
+
+def test_executable_detection_finds_common_user_install_location(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Discover Telegram Desktop under the standard per-user install folder."""
+    local_app_data = tmp_path / "local"
+    executable = local_app_data / "Programs" / "Telegram Desktop" / "Telegram.exe"
+    executable.parent.mkdir(parents=True)
+    executable.touch()
+    monkeypatch.setenv("LOCALAPPDATA", str(local_app_data))
+    monkeypatch.setenv("APPDATA", str(tmp_path / "roaming"))
+    monkeypatch.delenv("ProgramFiles", raising=False)
+    monkeypatch.delenv("ProgramFiles(x86)", raising=False)
+
+    assert detect_telegram_executable() == executable.resolve()

@@ -153,3 +153,71 @@ def test_schema_three_settings_default_to_no_application_proxy(
 
     assert settings.default_proxy_id is None
     assert settings.schema_version == 5
+
+
+def test_schema_four_settings_enable_desktop_proxy_by_default(
+    tmp_path: Path,
+) -> None:
+    """Keep the existing Desktop proxy behavior when migrating schema four."""
+    path = tmp_path / "settings.json"
+    path.write_text(
+        json.dumps(
+            {
+                "schema_version": 4,
+                "language": "en",
+                "theme_mode": "system",
+                "timezone_name": "system",
+                "default_proxy_id": 7,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    settings = SettingsStore(path).load()
+
+    assert settings.default_proxy_id == 7
+    assert settings.telegram_desktop_proxy_enabled is True
+    assert settings.schema_version == 5
+
+
+def test_save_rejects_unknown_time_zone(tmp_path: Path) -> None:
+    """Reject invalid IANA zones rather than persisting broken preferences."""
+    store = SettingsStore(tmp_path / "settings.json")
+
+    with pytest.raises(SettingsValidationError):
+        store.save(AppSettings(timezone_name="Mars/Olympus_Mons"))
+
+
+@pytest.mark.parametrize("proxy_id", [0, -1, True, "2"])
+def test_save_rejects_invalid_default_proxy_id(
+    tmp_path: Path,
+    proxy_id: object,
+) -> None:
+    """Reject malformed proxy references instead of persisting them."""
+    with pytest.raises(SettingsValidationError):
+        AppSettings.from_mapping({"schema_version": 4, "default_proxy_id": proxy_id})
+
+
+@pytest.mark.parametrize("enabled", [0, 1, None, "false"])
+def test_save_rejects_invalid_desktop_proxy_toggle(enabled: object) -> None:
+    """Reject non-boolean values for the Telegram Desktop proxy preference."""
+    with pytest.raises(SettingsValidationError):
+        AppSettings.from_mapping(
+            {
+                "schema_version": 5,
+                "telegram_desktop_proxy_enabled": enabled,
+            }
+        )
+
+
+def test_invalid_utf8_settings_are_backed_up(tmp_path: Path) -> None:
+    """Recover settings files that cannot be decoded as UTF-8."""
+    path = tmp_path / "settings.json"
+    path.write_bytes(b"\xff")
+
+    settings = SettingsStore(path).load()
+
+    backups = list(tmp_path.glob("settings.json.corrupt-*"))
+    assert settings == AppSettings()
+    assert len(backups) == 1
+    assert backups[0].read_bytes() == b"\xff"
