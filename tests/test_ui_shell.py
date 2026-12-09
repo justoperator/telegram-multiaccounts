@@ -424,3 +424,160 @@ def test_refresh_shows_a_completion_message(tmp_path: Path) -> None:
     assert (
         page.dialogs[-1].content.value == "Refresh complete: 0 checked, 0 unavailable."
     )
+
+
+def test_time_zone_setting_persists_and_updates_account_timestamp(
+    tmp_path: Path,
+) -> None:
+    """Apply the selected IANA zone to already-rendered account timestamps."""
+    database = Database(tmp_path / "database.sqlite")
+    AccountRepository(database).upsert_account(
+        AccountRecord(
+            profile_id=1,
+            telegram_id=123456,
+            status="Ready",
+            last_checked_at=datetime(2026, 1, 15, 12, 0, tzinfo=timezone.utc),
+        )
+    )
+    page = FakePage()
+    shell = create_shell(page, tmp_path)
+    control = ft.Dropdown(value="Europe/Kyiv")
+
+    shell._on_timezone_change(SimpleNamespace(control=control))
+
+    assert shell.settings.timezone_name == "Europe/Kyiv"
+    assert SettingsStore(tmp_path / "settings.json").load().timezone_name == (
+        "Europe/Kyiv"
+    )
+    card = shell._accounts_page.list_view.controls[0]
+    timestamp = card.content.content.controls[-1]
+    assert "2026-01-15 14:00" in timestamp.value
+
+
+def test_settings_page_offers_searchable_iana_time_zones(tmp_path: Path) -> None:
+    """Make the system default and searchable IANA zones available to the user."""
+    shell = create_shell(FakePage(), tmp_path)
+
+    settings_page = shell._page_builders[2]()
+    timezone_card = settings_page.controls[1]
+    timezone_dropdown = timezone_card.content.content.controls[1]
+
+    assert isinstance(timezone_dropdown, ft.Dropdown)
+    assert timezone_dropdown.value == "system"
+    assert timezone_dropdown.enable_filter is True
+    assert any(option.key == "Europe/Kyiv" for option in timezone_dropdown.options)
+
+
+def test_proxy_page_builds_saved_proxy_cards(tmp_path: Path) -> None:
+    """Render saved proxy definitions in the scrollable proxy manager."""
+    page = FakePage()
+    shell = create_shell(page, tmp_path)
+    shell.proxy_service.add_proxy("Home", "socks5", "127.0.0.1", 1080)
+    asyncio.run(shell.build())
+
+    asyncio.run(
+        shell._on_navigation_change(
+            SimpleNamespace(control=SimpleNamespace(selected_index=1))
+        )
+    )
+
+    assert isinstance(shell._content.content, ft.ListView)
+    assert any(
+        isinstance(control, ft.Container)
+        and control.bgcolor == ft.Colors.SURFACE_CONTAINER_LOW
+        for control in shell._content.content.controls
+    )
+
+
+def test_proxy_page_opens_add_and_import_dialogs(tmp_path: Path) -> None:
+    """Keep proxy creation and import in focused, functional dialogs."""
+    page = FakePage()
+    shell = create_shell(page, tmp_path)
+    proxy_page = shell._page_builders[1]()
+    toolbar = proxy_page.controls[1]
+
+    toolbar.controls[0].on_click(SimpleNamespace())
+    assert isinstance(page.dialogs[-1], ft.AlertDialog)
+    assert isinstance(page.dialogs[-1].content, ft.Container)
+    assert page.dialogs[-1].content.width == 520
+    assert isinstance(page.dialogs[-1].content.content, ft.Column)
+    assert len(page.dialogs[-1].content.content.controls) == 4
+    assert isinstance(page.dialogs[-1].actions[-1], ft.FilledButton)
+    page.pop_dialog()
+
+    toolbar.controls[1].on_click(SimpleNamespace())
+    assert isinstance(page.dialogs[-1], ft.AlertDialog)
+    assert isinstance(page.dialogs[-1].content, ft.Container)
+    assert page.dialogs[-1].content.width == 520
+
+
+def test_hamburger_opens_the_navigation_drawer(tmp_path: Path) -> None:
+    """Open the drawer through the asynchronous Flet event handler."""
+    page = FakePage()
+    shell = create_shell(page, tmp_path)
+
+    asyncio.run(shell._open_drawer(SimpleNamespace()))
+
+    assert page.drawer_opened is True
+
+
+def test_theme_selection_persists_and_updates_flet_page(tmp_path: Path) -> None:
+    """Store a manual theme selection and apply it immediately."""
+    page = FakePage()
+    shell = create_shell(page, tmp_path)
+
+    shell._on_theme_change(SimpleNamespace(control=SimpleNamespace(value="dark")))
+
+    assert page.theme_mode is ft.ThemeMode.DARK
+    assert page.updated is True
+    assert SettingsStore(tmp_path / "settings.json").load().theme_mode == "dark"
+
+
+def test_language_selection_persists_and_updates_flet_locale(tmp_path: Path) -> None:
+    """Apply the supported UI language without restarting the app."""
+    page = FakePage()
+    shell = create_shell(page, tmp_path)
+    asyncio.run(shell.build())
+
+    shell._on_language_change(SimpleNamespace(control=SimpleNamespace(value="uk")))
+
+    assert shell.translator.language == "uk"
+    assert page.locale_configuration.current_locale.language_code == "uk"
+    assert SettingsStore(tmp_path / "settings.json").load().language == "uk"
+    assert page.updated is True
+
+
+def test_executable_path_is_validated_and_persisted(tmp_path: Path) -> None:
+    """Keep the launcher and settings synchronized after selecting Telegram."""
+    page = FakePage()
+    shell = create_shell(page, tmp_path)
+    executable = tmp_path / "Telegram.exe"
+    executable.touch()
+    field = ft.TextField(value=str(executable))
+
+    shell._on_executable_change(field)
+
+    assert field.error_text is None
+    assert shell.telegram_service._executable_path == str(executable.resolve())
+    assert SettingsStore(
+        tmp_path / "settings.json"
+    ).load().telegram_executable_path == str(executable)
+
+
+def test_application_initializes_settings_and_database_in_user_data(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Compose the application using isolated paths without touching user data."""
+    monkeypatch.setattr(
+        AppPaths,
+        "for_user",
+        classmethod(lambda cls: AppPaths(tmp_path)),
+    )
+    page = FakePage()
+
+    asyncio.run(create_application(page))
+
+    assert (tmp_path / "settings.json").is_file()
+    assert (tmp_path / "database.sqlite").is_file()
+    assert isinstance(page.drawer, ft.NavigationDrawer)
