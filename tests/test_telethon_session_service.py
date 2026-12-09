@@ -179,3 +179,125 @@ def test_phone_login_requires_password_then_persists_profile_and_account(
     assert len(service_account) == 1
     assert service_account[0].telegram_id == 987654321
     assert service_account[0].status == "Ready"
+
+
+def test_duplicate_phone_login_request_does_not_cancel_active_request(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    """Keep the first login intact when a second code request arrives."""
+    service = create_service(tmp_path)
+    request_started = asyncio.Event()
+    finish_request = asyncio.Event()
+    disconnected = False
+
+    class FakeClient:
+        async def connect(self) -> None:
+            return None
+
+        async def send_code_request(self, phone: str) -> SimpleNamespace:
+            assert phone == "+12345678901"
+            request_started.set()
+            await finish_request.wait()
+            return SimpleNamespace(phone_code_hash="synthetic-code-hash")
+
+        def is_connected(self) -> bool:
+            return True
+
+        async def disconnect(self) -> None:
+            nonlocal disconnected
+            disconnected = True
+
+    client = FakeClient()
+    monkeypatch.setattr(
+        TelethonSessionService,
+        "_create_client",
+        staticmethod(lambda *_args, **_kwargs: client),
+    )
+
+    async def verify_duplicate_request() -> None:
+        first_request = asyncio.create_task(service.request_login_code("+12345678901"))
+        await request_started.wait()
+        staging = service._staging_directory
+        assert staging is not None
+        assert staging.is_dir()
+
+        with pytest.raises(LoginAlreadyInProgressError):
+            await service.request_login_code("+12345678901")
+
+        assert staging.is_dir()
+        assert disconnected is False
+        finish_request.set()
+        result = await first_request
+        assert result.stage is LoginStage.CODE
+
+        await service.cancel_login()
+        assert disconnected is True
+        assert not staging.exists()
+
+    asyncio.run(verify_duplicate_request())
+
+
+def test_phone_login_keeps_telethon_profile_if_conversion_fails(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    """Keep the authorized session usable when TData conversion fails."""
+
+    class FakeClient(SyntheticDesktopClient):
+        async def connect(self) -> None:
+            return None
+
+        async def send_code_request(self, phone: str) -> SimpleNamespace:
+            assert phone == "+12345678901"
+            return SimpleNamespace(phone_code_hash="synthetic-code-hash")
+
+        async def sign_in(self, *args, **kwargs) -> None:
+            assert args == ("+12345678901", "12345")
+            assert kwargs["phone_code_hash"] == "synthetic-code-hash"
+
+        async def get_me(self) -> SimpleNamespace:
+            return SimpleNamespace(id=987654321, first_name="Synthetic")
+
+        async def disconnect(self) -> None:
+            return None
+
+        def is_connected(self) -> bool:
+            return False
+
+        async def ToTDesktop(self, *, flag, api):
+            assert flag is session_module.UseCurrentSession
+            assert api is session_module.API.TelegramDesktop
+            raise OpenTeleException("synthetic conversion failure")
+
+    client = FakeClient(987654321)
+
+    def create_client(
+        path: Path,
+        *,
+        unique_id: str,
+        proxy_config: tuple | None,
+    ) -> FakeClient:
+        assert unique_id == "phone-login-8901"
+        assert proxy_config is None
+        create_session_database(path)
+        return client
+
+    monkeypatch.setattr(
+        TelethonSessionService,
+        "_create_client",
+        staticmethod(create_client),
+    )
+    service = create_service(tmp_path)
+
+    async def complete_flow():
+        await service.request_login_code("+12345678901")
+        return await service.submit_code("12345")
+
+    result = asyncio.run(complete_flow())
+
+    assert result.profile is not None
+    assert result.conversion_failed is True
+    assert result.profile.source_type == PROFILE_SOURCE_TELETHON
+    assert (Path(result.profile.storage_path) / "account.session").is_file()
+    assert not (Path(result.profile.storage_path) / "tdata").exists()
