@@ -309,3 +309,118 @@ def test_phone_login_ignores_duplicate_continue_clicks(
         assert cancel_button.disabled is False
 
     asyncio.run(click_twice())
+
+
+def test_telethon_uses_profile_proxy_before_application_default(
+    tmp_path: Path,
+) -> None:
+    """Use a saved per-profile proxy first and default only as fallback."""
+    shell = create_shell(FakePage(), tmp_path)
+    profile_directory = tmp_path / "profile"
+    tdata_directory = profile_directory / "tdata"
+    tdata_directory.mkdir(parents=True)
+    (tdata_directory / "key_datas").write_bytes(b"synthetic")
+    profile = shell.telegram_service.register_profile(str(profile_directory))
+    default_proxy = shell.proxy_service.add_proxy(
+        "Default",
+        "socks5",
+        "default.example",
+        1080,
+    )
+    assigned_proxy = shell.proxy_service.add_proxy(
+        "Assigned",
+        "socks5",
+        "assigned.example",
+        1081,
+    )
+    proxy_control = SimpleNamespace(value=str(default_proxy.id), error_text=None)
+    shell._on_default_proxy_change(SimpleNamespace(control=proxy_control))
+
+    assert shell.settings.default_proxy_id == default_proxy.id
+    assert SettingsStore(tmp_path / "settings.json").load().default_proxy_id == (
+        default_proxy.id
+    )
+
+    assert shell._profile_proxy_config(profile.id) == (
+        shell.proxy_service.to_telethon_proxy(default_proxy)
+    )
+
+    shell.proxy_service.assign_proxy_to_profile(profile.id, assigned_proxy.id)
+
+    assert shell._profile_proxy_config(profile.id) == (
+        shell.proxy_service.to_telethon_proxy(assigned_proxy)
+    )
+
+
+def test_desktop_proxy_toggle_persists_and_skips_proxy_on_launch(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Disable the Desktop bridge for future launches without changing Telethon."""
+    shell = create_shell(FakePage(), tmp_path)
+    profile_directory = tmp_path / "profile"
+    tdata_directory = profile_directory / "tdata"
+    tdata_directory.mkdir(parents=True)
+    (tdata_directory / "key_data").write_bytes(b"synthetic")
+    profile = shell.telegram_service.register_profile(str(profile_directory))
+    proxy = shell.proxy_service.add_proxy(
+        "Assigned",
+        "socks5",
+        "assigned.example",
+        1080,
+    )
+    shell.proxy_service.assign_proxy_to_profile(profile.id, proxy.id)
+    control = SimpleNamespace(value=False)
+    launched: dict[str, object] = {}
+
+    def fake_launch(
+        launch_profile: ProfileRecord,
+        proxy_config: object = None,
+    ) -> int:
+        launched["profile_id"] = launch_profile.id
+        launched["proxy_config"] = proxy_config
+        return 4321
+
+    monkeypatch.setattr(shell.telegram_service, "launch", fake_launch)
+
+    shell._on_telegram_desktop_proxy_change(SimpleNamespace(control=control))
+    shell._on_launch_profile(profile.id)
+
+    assert shell.settings.telegram_desktop_proxy_enabled is False
+    assert (
+        SettingsStore(tmp_path / "settings.json").load().telegram_desktop_proxy_enabled
+        is False
+    )
+    assert launched["profile_id"] == profile.id
+    assert launched["proxy_config"] is None
+
+
+def test_settings_page_shows_telegram_desktop_proxy_toggle(
+    tmp_path: Path,
+) -> None:
+    """Expose the persisted Desktop proxy preference in Network settings."""
+    shell = create_shell(FakePage(), tmp_path)
+
+    settings_page = shell._page_builders[2]()
+
+    assert isinstance(settings_page, ft.ListView)
+    network_card = settings_page.controls[2]
+    assert isinstance(network_card, ft.Card)
+    network_controls = network_card.content.content.controls
+    proxy_toggle = network_controls[1]
+    assert isinstance(proxy_toggle, ft.Switch)
+    assert proxy_toggle.label == "Use proxy with Telegram Desktop"
+    assert proxy_toggle.value is True
+
+
+def test_refresh_shows_a_completion_message(tmp_path: Path) -> None:
+    """Provide visible feedback even when there are no profiles to check."""
+    page = FakePage()
+    shell = create_shell(page, tmp_path)
+
+    asyncio.run(shell._on_refresh_accounts())
+
+    assert isinstance(page.dialogs[-1], ft.SnackBar)
+    assert (
+        page.dialogs[-1].content.value == "Refresh complete: 0 checked, 0 unavailable."
+    )
