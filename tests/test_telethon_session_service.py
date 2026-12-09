@@ -87,3 +87,95 @@ def test_import_copies_valid_session_into_managed_storage(tmp_path: Path) -> Non
     assert profile.source_type == PROFILE_SOURCE_TELETHON
     assert managed_session.is_file()
     assert sha256(source.read_bytes()).hexdigest() == original_digest
+
+
+def test_phone_login_requires_password_then_persists_profile_and_account(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    """Complete mocked code and 2FA steps without a real Telegram connection."""
+
+    class PasswordRequired(Exception):
+        pass
+
+    monkeypatch.setattr(
+        session_module,
+        "SessionPasswordNeededError",
+        PasswordRequired,
+    )
+
+    class FakeClient(SyntheticDesktopClient):
+        def __init__(self) -> None:
+            super().__init__(987654321)
+            self.connected = False
+
+        async def connect(self) -> None:
+            self.connected = True
+
+        async def send_code_request(self, phone: str) -> SimpleNamespace:
+            assert phone == "+12345678901"
+            return SimpleNamespace(phone_code_hash="synthetic-code-hash")
+
+        async def sign_in(self, *args, **kwargs) -> None:
+            if kwargs.get("password") == "user-entered-password":
+                return
+            assert args == ("+12345678901", "12345")
+            assert kwargs["phone_code_hash"] == "synthetic-code-hash"
+            raise PasswordRequired()
+
+        async def get_me(self) -> SimpleNamespace:
+            return SimpleNamespace(
+                id=987654321,
+                first_name="Synthetic",
+                last_name="Account",
+                username="synthetic",
+                phone="12345678901",
+            )
+
+        async def disconnect(self) -> None:
+            self.connected = False
+
+        def is_connected(self) -> bool:
+            return self.connected
+
+    client = FakeClient()
+
+    def create_client(
+        session_file: Path,
+        *,
+        unique_id: str,
+        proxy_config: tuple | None,
+    ) -> FakeClient:
+        assert unique_id == "phone-login-8901"
+        assert proxy_config is None
+        create_session_database(session_file)
+        return client
+
+    monkeypatch.setattr(
+        TelethonSessionService,
+        "_create_client",
+        staticmethod(create_client),
+    )
+    service = create_service(tmp_path)
+
+    async def complete_flow():
+        code_step = await service.request_login_code("+1 (234) 567-8901")
+        password_step = await service.submit_code("12345")
+        finished = await service.submit_password("user-entered-password")
+        return code_step, password_step, finished
+
+    code_step, password_step, finished = asyncio.run(complete_flow())
+
+    assert code_step.stage is LoginStage.CODE
+    assert password_step.stage is LoginStage.PASSWORD
+    assert finished.stage is LoginStage.COMPLETE
+    assert finished.profile is not None
+    assert finished.profile.source_type == PROFILE_SOURCE_TDATA
+    assert (Path(finished.profile.storage_path) / "tdata" / "key_datas").is_file()
+    assert not (Path(finished.profile.storage_path) / "account.session").exists()
+    service_account = AccountRepository(
+        Database(tmp_path / "database.sqlite")
+    ).list_accounts(finished.profile.id)
+    assert len(service_account) == 1
+    assert service_account[0].telegram_id == 987654321
+    assert service_account[0].status == "Ready"
