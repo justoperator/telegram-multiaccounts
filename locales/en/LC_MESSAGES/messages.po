@@ -1,0 +1,849 @@
+
+msgid ""
+msgstr ""
+"Project-Id-Version: PROJECT VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-07 22:47+0200\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: en\n"
+"Language-Team: en <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: src/tdmanager/ui/shell.py:159 src/tdmanager/ui/shell.py:208
+msgid "Telegram Multiaccounts"
+msgstr "Telegram Multiaccounts"
+
+#: src/tdmanager/ui/shell.py:204
+msgid "Open navigation"
+msgstr "Open navigation"
+
+#: src/tdmanager/ui/shell.py:223
+msgid "Navigate"
+msgstr "Navigate"
+
+#: src/tdmanager/ui/shell.py:230
+msgid "Home"
+msgstr "Home"
+
+#: src/tdmanager/ui/shell.py:235
+msgid "Proxies"
+msgstr "Proxies"
+
+#: src/tdmanager/ui/shell.py:240
+msgid "Settings"
+msgstr "Settings"
+
+#: src/tdmanager/ui/shell.py:252
+#, python-brace-format
+msgid "Version {version}"
+msgstr "Version {version}"
+
+#: src/tdmanager/ui/shell.py:260
+msgid "GitHub"
+msgstr "GitHub"
+
+#: src/tdmanager/ui/shell.py:294
+msgid "Select Telegram profile folder"
+msgstr "Select Telegram profile folder"
+
+#: src/tdmanager/ui/shell.py:304
+msgid "Select profile archive"
+msgstr ""
+
+#: src/tdmanager/ui/shell.py:316
+msgid "Select Telegram Desktop executable"
+msgstr "Select Telegram Desktop executable"
+
+#: src/tdmanager/ui/shell.py:332
+msgid "Profile added"
+msgstr "Profile added"
+
+#: src/tdmanager/ui/shell.py:347 src/tdmanager/ui/shell.py:468
+msgid "The profile is no longer registered."
+msgstr "The profile is no longer registered."
+
+#: src/tdmanager/ui/shell.py:356
+msgid "Telegram Desktop could not be started."
+msgstr "Telegram Desktop could not be started."
+
+#: src/tdmanager/ui/shell.py:359
+msgid "Telegram started"
+msgstr "Telegram started"
+
+msgid "Telegram started with proxy confirmation required."
+msgstr "Telegram started. Confirm the local proxy in Telegram Desktop and keep Telegram Multiaccounts open while it runs."
+
+#: src/tdmanager/ui/shell.py:369
+msgid "Profile unlinked"
+msgstr "Profile unlinked"
+
+#: src/tdmanager/ui/shell.py:379
+msgid "Profile renamed"
+msgstr "Profile renamed"
+
+#: src/tdmanager/ui/shell.py:387
+#, python-brace-format
+msgid "Extracted {count} accounts"
+msgstr ""
+
+#: src/tdmanager/ui/shell.py:393
+#, python-brace-format
+msgid "Extraction failed: {error}"
+msgstr ""
+
+#: src/tdmanager/ui/shell.py:407
+msgid "Profile imported"
+msgstr ""
+
+#: src/tdmanager/ui/shell.py:410
+#, python-brace-format
+msgid "Import failed: {error}"
+msgstr ""
+
+#: src/tdmanager/ui/pages/home.py:306 src/tdmanager/ui/shell.py:428
+msgid "Export profile"
+msgstr "Export profile"
+
+#: src/tdmanager/ui/shell.py:431
+msgid ""
+"A full profile export contains Telegram authorization data. Store it "
+"securely and share it only with people you trust."
+msgstr ""
+
+#: src/tdmanager/ui/pages/home.py:363 src/tdmanager/ui/pages/home.py:405
+#: src/tdmanager/ui/pages/proxies.py:503 src/tdmanager/ui/pages/proxies.py:532
+#: src/tdmanager/ui/shell.py:437
+msgid "Cancel"
+msgstr ""
+
+#: src/tdmanager/ui/shell.py:441
+msgid "Metadata only"
+msgstr ""
+
+#: src/tdmanager/ui/shell.py:445
+msgid "Export sensitive profile"
+msgstr ""
+
+#: src/tdmanager/ui/shell.py:472
+msgid "Save profile archive"
+msgstr ""
+
+#: src/tdmanager/ui/shell.py:487
+#, python-brace-format
+msgid "Export failed: {error}"
+msgstr ""
+
+#: src/tdmanager/ui/shell.py:492
+msgid "Profile exported"
+msgstr ""
+
+#: src/tdmanager/ui/shell.py:506
+msgid "Sessions merged"
+msgstr ""
+
+#: src/tdmanager/ui/shell.py:509
+#, python-brace-format
+msgid "Merge failed: {error}"
+msgstr ""
+
+#: src/tdmanager/ui/shell.py:522
+msgid "Session split"
+msgstr ""
+
+#: src/tdmanager/ui/shell.py:525
+#, python-brace-format
+msgid "Split failed: {error}"
+msgstr ""
+
+#: src/tdmanager/ui/shell.py:560
+#, python-brace-format
+msgid "Account refresh failed: {error}"
+msgstr ""
+
+#: src/tdmanager/ui/shell.py:570
+msgid "Copied to clipboard"
+msgstr "Copied to clipboard"
+
+#: src/tdmanager/ui/shell.py:594 src/tdmanager/ui/shell.py:625
+#: src/tdmanager/ui/shell.py:637 src/tdmanager/ui/shell.py:668
+#: src/tdmanager/ui/shell.py:680
+#, python-brace-format
+msgid "Operation failed: {error}"
+msgstr ""
+
+msgid "Proxy no longer exists."
+msgstr "Proxy no longer exists."
+
+#: src/tdmanager/ui/shell.py:652
+msgid "Proxy connection succeeded."
+msgstr ""
+
+#: src/tdmanager/ui/shell.py:656
+#, python-brace-format
+msgid "Proxy test failed: {reason}"
+msgstr ""
+
+#: src/tdmanager/ui/shell.py:730
+msgid "Executable path saved"
+msgstr "Executable path saved"
+
+#: src/tdmanager/ui/shell.py:738
+msgid "A profile storage directory is required."
+msgstr ""
+
+#: src/tdmanager/ui/shell.py:749
+#, python-brace-format
+msgid "Cannot create directory: {error}"
+msgstr ""
+
+#: src/tdmanager/ui/shell.py:769
+msgid "Select profile storage directory"
+msgstr ""
+
+#: src/tdmanager/ui/pages/accounts.py:21
+msgid "Search accounts"
+msgstr ""
+
+#: src/tdmanager/ui/pages/accounts.py:22
+msgid "Name, username, phone, ID..."
+msgstr ""
+
+#: src/tdmanager/ui/pages/accounts.py:36
+msgid "Refresh accounts"
+msgstr ""
+
+#: src/tdmanager/ui/pages/accounts.py:42
+#, python-brace-format
+msgid "Found {count} accounts"
+msgstr "Found {count} accounts"
+
+#: src/tdmanager/ui/pages/accounts.py:74
+msgid "No accounts found"
+msgstr ""
+
+#: src/tdmanager/ui/pages/accounts.py:80
+msgid "Extract accounts from profiles on the Home page"
+msgstr ""
+
+#: src/tdmanager/ui/pages/accounts.py:126
+msgid "First name"
+msgstr ""
+
+#: src/tdmanager/ui/pages/accounts.py:127
+msgid "Last name"
+msgstr ""
+
+#: src/tdmanager/ui/pages/accounts.py:129
+msgid "Username"
+msgstr "Username"
+
+#: src/tdmanager/ui/pages/accounts.py:132
+msgid "Phone"
+msgstr "Phone"
+
+#: src/tdmanager/ui/pages/accounts.py:133
+msgid "Telegram ID"
+msgstr "Telegram ID"
+
+#: src/tdmanager/ui/pages/accounts.py:135
+msgid "Session ID"
+msgstr ""
+
+#: src/tdmanager/ui/pages/accounts.py:141
+#: src/tdmanager/ui/pages/accounts.py:185
+msgid "Unknown"
+msgstr ""
+
+#: src/tdmanager/ui/pages/accounts.py:154
+#, python-brace-format
+msgid "Copy {label}"
+msgstr ""
+
+#: src/tdmanager/ui/pages/accounts.py:190
+#, python-brace-format
+msgid "Session {id}"
+msgstr ""
+
+#: src/tdmanager/ui/pages/accounts.py:213
+#, python-brace-format
+msgid "Last checked: {time}"
+msgstr "Last checked: {time}"
+
+#: src/tdmanager/ui/pages/accounts.py:216
+msgid "Never"
+msgstr "Never"
+
+#: src/tdmanager/ui/pages/home.py:74
+msgid "Sessions"
+msgstr ""
+
+#: src/tdmanager/ui/pages/home.py:75
+msgid "Accounts"
+msgstr ""
+
+#: src/tdmanager/ui/pages/home.py:105
+msgid "Profile folder"
+msgstr "Profile folder"
+
+#: src/tdmanager/ui/pages/home.py:106
+msgid "Select a folder containing tdata"
+msgstr "Select a folder containing tdata"
+
+#: src/tdmanager/ui/pages/home.py:124
+msgid "Import"
+msgstr "Import"
+
+#: src/tdmanager/ui/pages/home.py:127
+msgid "Import TData profile from a ZIP archive"
+msgstr "Import TData profile from a ZIP archive"
+
+#: src/tdmanager/ui/pages/home.py:136 src/tdmanager/ui/pages/home.py:367
+msgid "Merge"
+msgstr "Merge"
+
+#: src/tdmanager/ui/pages/home.py:148 src/tdmanager/ui/pages/home.py:409
+msgid "Split"
+msgstr "Split"
+
+#: src/tdmanager/ui/pages/home.py:163 src/tdmanager/ui/pages/settings.py:138
+#: src/tdmanager/ui/pages/settings.py:151
+msgid "Browse"
+msgstr "Browse"
+
+#: src/tdmanager/ui/pages/home.py:168
+msgid "Add existing session"
+msgstr ""
+
+#: src/tdmanager/ui/pages/home.py:175
+msgid "Authorization state is unknown until checked by a trusted method."
+msgstr "Authorization state is unknown until checked by a trusted method."
+
+#: src/tdmanager/ui/pages/home.py:200
+msgid "No profiles imported yet"
+msgstr "No profiles imported yet"
+
+#: src/tdmanager/ui/pages/home.py:246
+msgid "Accounts: Unknown"
+msgstr "Accounts: Unknown"
+
+#: src/tdmanager/ui/pages/home.py:248
+#, python-brace-format
+msgid "Accounts: {count}"
+msgstr ""
+
+#: src/tdmanager/ui/pages/home.py
+#, python-brace-format
+msgid "Proxy configured: {name}"
+msgstr "Proxy configured: {name}"
+
+#, python-brace-format
+msgid "Proxy configured: {name} (Telethon only)"
+msgstr "Proxy configured: {name} (Telethon only)"
+
+#, python-brace-format
+msgid "Proxy: {name} (Telethon only)"
+msgstr "Proxy: {name} (Telethon only)"
+
+#: src/tdmanager/ui/pages/home.py
+msgid ""
+"Phone login creates a Telethon session. To launch in Telegram Desktop, "
+"import a TData profile."
+msgstr ""
+"Phone login creates a Telethon session. To launch in Telegram Desktop, "
+"import a TData profile."
+
+#: src/tdmanager/ui/pages/home.py:253
+msgid "No proxy assigned"
+msgstr ""
+
+#: src/tdmanager/ui/pages/home.py:274
+msgid "Session name"
+msgstr ""
+
+#: src/tdmanager/ui/pages/home.py:293
+msgid "Running"
+msgstr "Running"
+
+#: src/tdmanager/ui/pages/home.py:295
+msgid "Stopped"
+msgstr "Stopped"
+
+#: src/tdmanager/ui/pages/home.py:301
+msgid "Launch"
+msgstr "Launch"
+
+#: src/tdmanager/ui/pages/home.py:311
+msgid "Extract accounts"
+msgstr "Extract accounts"
+
+#: src/tdmanager/ui/pages/home.py:316
+msgid "Unlink profile"
+msgstr "Unlink profile"
+
+msgid "Export profile as metadata or a full sensitive archive"
+msgstr "Export profile as metadata or a full sensitive archive"
+
+msgid "Read account IDs from the profile's TData files"
+msgstr "Read account IDs from the profile's TData files"
+
+msgid "Unlink profile from this app; keep files on disk"
+msgstr "Unlink profile from this app; keep files on disk"
+
+#: src/tdmanager/ui/pages/home.py:332
+msgid "Merged session name"
+msgstr ""
+
+#: src/tdmanager/ui/pages/home.py:333
+msgid "Merged session"
+msgstr ""
+
+#: src/tdmanager/ui/pages/home.py:345
+msgid "Select at least two sessions and enter a name."
+msgstr ""
+
+#: src/tdmanager/ui/pages/home.py:355
+msgid "Merge sessions"
+msgstr ""
+
+#: src/tdmanager/ui/pages/home.py:383
+msgid "Session"
+msgstr ""
+
+#: src/tdmanager/ui/pages/home.py:392
+msgid "Select a session."
+msgstr ""
+
+#: src/tdmanager/ui/pages/home.py:401
+msgid "Split session"
+msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py:71
+msgid "Add Proxy"
+msgstr "Add Proxy"
+
+#: src/tdmanager/ui/pages/proxies.py:95
+#, python-brace-format
+msgid "Proxies ({count})"
+msgstr "Proxies ({count})"
+
+#: src/tdmanager/ui/pages/proxies.py:112
+msgid "No proxies configured"
+msgstr "No proxies configured"
+
+#: src/tdmanager/ui/pages/proxies.py:136
+#, python-brace-format
+msgid "Profile Assignments ({count})"
+msgstr "Profile Assignments ({count})"
+
+#: src/tdmanager/ui/pages/proxies.py:153
+msgid "No proxy assignments"
+msgstr "No proxy assignments"
+
+#: src/tdmanager/ui/pages/proxies.py:183
+msgid "Name"
+msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py:188
+msgid "Type"
+msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py:198
+msgid "Host"
+msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py:203
+msgid "Port"
+msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py:209
+msgid "Username (optional)"
+msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py:214
+msgid "Password (optional)"
+msgstr "Password (optional)"
+
+#: src/tdmanager/ui/pages/proxies.py:221
+msgid "Remote DNS (rdns)"
+msgstr "Remote DNS (rdns)"
+
+#: src/tdmanager/ui/pages/proxies.py:253
+msgid "Update"
+msgstr "Update"
+
+#: src/tdmanager/ui/pages/proxies.py:255
+msgid "Add"
+msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py:303
+msgid "Assign to session"
+msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py:320
+#, python-brace-format
+msgid "Tested: {time}"
+msgstr "Tested: {time}"
+
+#: src/tdmanager/ui/pages/proxies.py:364
+msgid "Assign proxy to session"
+msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py:372
+msgid "Edit"
+msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py:379
+msgid "Test"
+msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py:384 src/tdmanager/ui/pages/proxies.py:536
+msgid "Delete"
+msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py
+msgid "Desktop confirmation required"
+msgstr "Desktop confirmation required"
+
+msgid "Telethon only"
+msgstr "Telethon only"
+
+msgid "Proxy assigned"
+msgstr "Proxy assigned"
+
+msgid "TData launches use assigned proxies only when the Telegram Desktop proxy option is enabled in Settings."
+msgstr "TData launches use assigned proxies only when the Telegram Desktop proxy option is enabled in Settings."
+
+msgid "Use proxy with Telegram Desktop"
+msgstr "Use proxy with Telegram Desktop"
+
+msgid "When enabled, TData profile launches use the assigned proxy or default proxy. Applies to new launches; keep Telegram Multiaccounts open while Telegram Desktop is running. Telegram may retain previously added proxies, which you can disable in its own network settings."
+msgstr "When enabled, TData profile launches use the assigned proxy or default proxy. Applies to new launches; keep Telegram Multiaccounts open while Telegram Desktop is running. Telegram may retain previously added proxies, which you can disable in its own network settings."
+
+msgid "Telegram Desktop proxy enabled for future launches."
+msgstr "Telegram Desktop proxy enabled for future launches."
+
+msgid "Telegram Desktop proxy disabled for future launches."
+msgstr "Telegram Desktop proxy disabled for future launches."
+
+msgid "Could not save the Telegram Desktop proxy setting."
+msgstr "Could not save the Telegram Desktop proxy setting."
+
+#: src/tdmanager/ui/pages/proxies.py:458
+msgid "Remove assignment"
+msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py:499
+msgid "Edit Proxy"
+msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py:526
+msgid "Delete proxy?"
+msgstr ""
+
+#: src/tdmanager/ui/pages/proxies.py:528
+msgid "This also removes its saved session assignments."
+msgstr ""
+
+#: src/tdmanager/ui/pages/settings.py:25
+msgid "Telegram Desktop executable"
+msgstr "Telegram Desktop executable"
+
+#: src/tdmanager/ui/pages/settings.py:27
+msgid "Path to Telegram.exe"
+msgstr "Path to Telegram.exe"
+
+#: src/tdmanager/ui/pages/settings.py:33
+msgid "Profile storage directory"
+msgstr "Profile storage directory"
+
+#: src/tdmanager/ui/pages/settings.py:35
+msgid "Directory for imported profiles"
+msgstr "Directory for imported profiles"
+
+#: src/tdmanager/ui/pages/settings.py:60
+msgid "Appearance"
+msgstr "Appearance"
+
+#: src/tdmanager/ui/pages/settings.py:67
+msgid "Theme"
+msgstr "Theme"
+
+#: src/tdmanager/ui/pages/settings.py:75
+msgid "System"
+msgstr "System"
+
+#: src/tdmanager/ui/pages/settings.py:80
+msgid "Light"
+msgstr "Light"
+
+#: src/tdmanager/ui/pages/settings.py:85
+msgid "Dark"
+msgstr "Dark"
+
+#: src/tdmanager/ui/pages/settings.py:92
+msgid "Language"
+msgstr "Language"
+
+#: src/tdmanager/ui/pages/settings.py:100
+msgid "English"
+msgstr "English"
+
+#: src/tdmanager/ui/pages/settings.py:104
+msgid "Ukrainian"
+msgstr "Ukrainian"
+
+#: src/tdmanager/ui/pages/settings.py:126
+msgid "Network"
+msgstr "Network"
+
+msgid "Default proxy"
+msgstr "Default proxy"
+
+msgid "Used for Telegram API requests and TData launches unless a profile proxy is assigned. Confirm the local proxy in Telegram Desktop and keep Telegram Multiaccounts open while it runs."
+msgstr "Used for Telegram API requests and TData launches unless a profile proxy is assigned. Confirm the local proxy in Telegram Desktop and keep Telegram Multiaccounts open while it runs."
+
+msgid "No default proxy"
+msgstr "No default proxy"
+
+msgid "Select an active proxy."
+msgstr "Select an active proxy."
+
+msgid "The default proxy selection is invalid."
+msgstr "The default proxy selection is invalid."
+
+msgid "Default proxy saved."
+msgstr "Default proxy saved."
+
+msgid "Default proxy disabled."
+msgstr "Default proxy disabled."
+
+msgid "Paths"
+msgstr "Paths"
+
+msgid "Date and time"
+msgstr "Date and time"
+
+msgid "Time zone"
+msgstr "Time zone"
+
+msgid "Use system time zone"
+msgstr "Use system time zone"
+
+msgid "Search by city or IANA time-zone name."
+msgstr "Search by city or IANA time-zone name."
+
+msgid "Select a valid time zone."
+msgstr "Select a valid time zone."
+
+msgid "Import .session"
+msgstr "Import .session"
+
+msgid "Import Telethon session files"
+msgstr "Import Telethon session files"
+
+msgid "Phone login"
+msgstr "Phone login"
+
+msgid "Import Telethon sessions"
+msgstr "Import Telethon sessions"
+
+msgid "Phone number"
+msgstr "Phone number"
+
+msgid "Telegram login code"
+msgstr "Telegram login code"
+
+msgid "Two-step verification password"
+msgstr "Two-step verification password"
+
+msgid "Proxy (optional)"
+msgstr "Proxy (optional)"
+
+msgid "Enter your number to request a Telegram login code."
+msgstr "Enter your number to request a Telegram login code."
+
+msgid "Sign in with phone"
+msgstr "Sign in with phone"
+
+msgid "Connecting to Telegram..."
+msgstr "Connecting to Telegram..."
+
+msgid "A phone login request is already in progress."
+msgstr "A phone login request is already in progress."
+
+msgid "Code sent. Enter the code from Telegram."
+msgstr "Code sent. Enter the code from Telegram."
+
+msgid "Two-step verification is enabled. Enter your password."
+msgstr "Two-step verification is enabled. Enter your password."
+
+msgid "Phone login complete: {name}"
+msgstr "Phone login complete: {name}"
+
+msgid "Phone login complete, but TData conversion failed. The session remains available for checks and cannot launch in Telegram Desktop."
+msgstr "Phone login complete, but TData conversion failed. The session remains available for checks and cannot launch in Telegram Desktop."
+
+msgid "Phone login complete, but the original .session file could not be removed. The TData profile is ready."
+msgstr "Phone login complete, but the original .session file could not be removed. The TData profile is ready."
+
+msgid "Continue"
+msgstr "Continue"
+
+msgid "login_failed"
+msgstr "The login could not be completed. Check your connection and try again."
+
+msgid "phone_invalid"
+msgstr "Enter a valid phone number in international format."
+
+msgid "code_required"
+msgstr "Enter the login code."
+
+msgid "code_invalid"
+msgstr "The login code is incorrect."
+
+msgid "code_expired"
+msgstr "The login code has expired. Cancel and request a new code."
+
+msgid "password_required"
+msgstr "Enter your two-step verification password."
+
+msgid "password_invalid"
+msgstr "The two-step verification password is incorrect."
+
+msgid "rate_limited"
+msgstr "Telegram temporarily limited login requests. Try again later."
+
+msgid "connection_failed"
+msgstr "Could not connect to Telegram. Check your network or proxy."
+
+msgid "telegram_rejected"
+msgstr "Telegram rejected the login request."
+
+msgid "account_info_failed"
+msgstr "Telegram did not return account information."
+
+msgid "login_cleanup_failed"
+msgstr "Could not remove the incomplete login session."
+
+msgid "session_import_failed"
+msgstr "The session file could not be imported."
+
+msgid "Session authorization check failed."
+msgstr "The imported session could not be checked."
+
+msgid "Imported session {name}; checking authorization and converting to TData when possible..."
+msgstr "Imported session {name}; checking authorization and converting to TData when possible..."
+
+msgid "Session import failed: {error}"
+msgstr "Session import failed: {error}"
+
+msgid "Imported {count} sessions; {ready} available, {unavailable} unavailable, {failed} failed."
+msgstr "Imported {count} sessions; {ready} available, {unavailable} unavailable, {failed} failed."
+
+msgid "TData conversion failed for {count} session(s). They remain Telethon-only and cannot launch in Telegram Desktop."
+msgstr "TData conversion failed for {count} session(s). They remain Telethon-only and cannot launch in Telegram Desktop."
+
+msgid "The original .session file could not be removed from {count} converted profile(s)."
+msgstr "The original .session file could not be removed from {count} converted profile(s)."
+
+msgid "All statuses"
+msgstr "All statuses"
+
+msgid "Available"
+msgstr "Available"
+
+msgid "Unavailable"
+msgstr "Unavailable"
+
+msgid "Refreshing accounts..."
+msgstr "Refreshing accounts..."
+
+msgid "Refresh complete: {count} checked, {unavailable} unavailable."
+msgstr "Refresh complete: {count} checked, {unavailable} unavailable."
+
+msgid "Telethon session"
+msgstr "Telethon session"
+
+msgid "TData profile"
+msgstr "TData profile"
+
+msgid "A session name is required."
+msgstr "A session name is required."
+
+msgid "Select a Telethon .session file."
+msgstr "Select a Telethon .session file."
+
+msgid "Session files must be between 1 byte and 50 MB."
+msgstr "Session files must be between 1 byte and 50 MB."
+
+msgid "The selected .session file is not a valid SQLite session."
+msgstr "The selected .session file is not a valid SQLite session."
+
+msgid "The selected .session file contains no session data."
+msgstr "The selected .session file contains no session data."
+
+#~ msgid "Proxy is not applied"
+#~ msgstr "Proxy is not applied"
+
+#~ msgid "Telegram Desktop traffic routing is not verified."
+#~ msgstr "Telegram Desktop traffic routing is not verified."
+
+#~ msgid "Add profile"
+#~ msgstr "Add profile"
+
+#~ msgid "Profile name"
+#~ msgstr "Profile name"
+
+#~ msgid "The selected folder does not exist."
+#~ msgstr "The selected folder does not exist."
+
+#~ msgid "Select a Telegram profile directory."
+#~ msgstr "Select a Telegram profile directory."
+
+#~ msgid "The selected directory is not a Telegram profile."
+#~ msgstr "The selected directory is not a Telegram profile."
+
+#~ msgid "A profile name is required."
+#~ msgstr "A profile name is required."
+
+#~ msgid "This profile is already running."
+#~ msgstr "This profile is already running."
+
+#~ msgid "Set the Telegram Desktop executable path in Settings."
+#~ msgstr "Set the Telegram Desktop executable path in Settings."
+
+#~ msgid "The Telegram Desktop executable was not found."
+#~ msgstr "The Telegram Desktop executable was not found."
+
+#~ msgid "The Telegram Desktop executable path is not a file."
+#~ msgstr "The Telegram Desktop executable path is not a file."
+
+#~ msgid "The registered profile directory no longer exists."
+#~ msgstr "The registered profile directory no longer exists."
+
+#~ msgid "The profile is not registered."
+#~ msgstr "The profile is not registered."
+
+#~ msgid "Extract Accounts"
+#~ msgstr "Extract Accounts"
+
+#~ msgid "Name (optional)"
+#~ msgstr "Name (optional)"
+
+#~ msgid "Applied"
+#~ msgstr "Applied"
+
+#~ msgid "Pending"
+#~ msgstr "Pending"
+
+#~ msgid "The selected language is invalid."
+#~ msgstr "The selected language is invalid."
+
+#~ msgid "This profile is already registered."
+#~ msgstr "This profile is already registered."
+

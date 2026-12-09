@@ -1,0 +1,943 @@
+
+msgid ""
+msgstr ""
+"Project-Id-Version: PROJECT VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-07 22:47+0200\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: uk\n"
+"Language-Team: uk <LL@li.org>\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: src/tdmanager/ui/shell.py:159 src/tdmanager/ui/shell.py:208
+msgid "Telegram Multiaccounts"
+msgstr "Telegram Multiaccounts"
+
+#: src/tdmanager/ui/shell.py:204
+msgid "Open navigation"
+msgstr "Відкрити навігацію"
+
+#: src/tdmanager/ui/shell.py:223
+msgid "Navigate"
+msgstr "Навігація"
+
+#: src/tdmanager/ui/shell.py:230
+msgid "Home"
+msgstr "Головна"
+
+#: src/tdmanager/ui/shell.py:235
+msgid "Proxies"
+msgstr "Проксі"
+
+#: src/tdmanager/ui/shell.py:240
+msgid "Settings"
+msgstr "Налаштування"
+
+#: src/tdmanager/ui/shell.py:252
+#, python-brace-format
+msgid "Version {version}"
+msgstr "Версія {version}"
+
+#: src/tdmanager/ui/shell.py:260
+msgid "GitHub"
+msgstr "GitHub"
+
+msgid "Select a Telegram profile directory."
+msgstr "Виберіть теку профілю Telegram."
+
+msgid "The selected folder does not exist."
+msgstr "Вибрана тека не існує."
+
+msgid "The selected directory is not a Telegram profile."
+msgstr "Вибрана тека не є профілем Telegram."
+
+msgid "A profile name is required."
+msgstr "Потрібно вказати назву профілю."
+
+msgid "This profile is already registered."
+msgstr "Цей профіль уже зареєстровано."
+
+msgid "Close Telegram Desktop before unlinking this session."
+msgstr "Закрийте Telegram Desktop, перш ніж відв'язувати цей сеанс."
+
+msgid "This profile is already running."
+msgstr "Цей профіль уже запущено."
+
+msgid "Set the Telegram Desktop executable path in Settings."
+msgstr "Вкажіть шлях до Telegram Desktop у налаштуваннях."
+
+msgid "The Telegram Desktop executable was not found."
+msgstr "Виконуваний файл Telegram Desktop не знайдено."
+
+msgid "The registered profile directory no longer exists."
+msgstr "Тека зареєстрованого профілю більше не існує."
+
+msgid "The Telegram Desktop executable path is not a file."
+msgstr "Шлях Telegram Desktop не вказує на файл."
+
+#: src/tdmanager/ui/shell.py:294
+msgid "Select Telegram profile folder"
+msgstr "Виберіть теку профілю Telegram"
+
+#: src/tdmanager/ui/shell.py:304
+msgid "Select profile archive"
+msgstr "Виберіть архів профілю"
+
+#: src/tdmanager/ui/shell.py:316
+msgid "Select Telegram Desktop executable"
+msgstr "Виберіть Telegram Desktop"
+
+#: src/tdmanager/ui/shell.py:332
+msgid "Profile added"
+msgstr "Профіль додано"
+
+#: src/tdmanager/ui/shell.py:347 src/tdmanager/ui/shell.py:468
+msgid "The profile is no longer registered."
+msgstr "Профіль більше не зареєстрований."
+
+#: src/tdmanager/ui/shell.py:356
+msgid "Telegram Desktop could not be started."
+msgstr "Не вдалося запустити Telegram Desktop."
+
+#: src/tdmanager/ui/shell.py:359
+msgid "Telegram started"
+msgstr "Telegram запущено"
+
+msgid "Telegram started with proxy confirmation required."
+msgstr "Telegram запущено. Підтвердьте локальний проксі у вікні Telegram Desktop і не закривайте Telegram Multiaccounts, поки він працює."
+
+#: src/tdmanager/ui/shell.py:369
+msgid "Profile unlinked"
+msgstr "Профіль відв'язано"
+
+#: src/tdmanager/ui/shell.py:379
+msgid "Profile renamed"
+msgstr "Назву профілю змінено"
+
+#: src/tdmanager/ui/shell.py:387
+#, python-brace-format
+msgid "Extracted {count} accounts"
+msgstr "Витягнуто {count} облікових записів"
+
+#: src/tdmanager/ui/shell.py:393
+#, python-brace-format
+msgid "Extraction failed: {error}"
+msgstr "Не вдалося витягти дані: {error}"
+
+#: src/tdmanager/ui/shell.py:407
+msgid "Profile imported"
+msgstr "Профіль імпортовано"
+
+#: src/tdmanager/ui/shell.py:410
+#, python-brace-format
+msgid "Import failed: {error}"
+msgstr "Не вдалося імпортувати профіль: {error}"
+
+#: src/tdmanager/ui/pages/home.py:306 src/tdmanager/ui/shell.py:428
+msgid "Export profile"
+msgstr "Експорт профілю"
+
+#: src/tdmanager/ui/shell.py:431
+msgid ""
+"A full profile export contains Telegram authorization data. Store it "
+"securely and share it only with people you trust."
+msgstr ""
+"Повний експорт профілю містить дані авторизації Telegram. Зберігайте його"
+" в безпечному місці й діліться лише з людьми, яким довіряєте."
+
+#: src/tdmanager/ui/pages/home.py:363 src/tdmanager/ui/pages/home.py:405
+#: src/tdmanager/ui/pages/proxies.py:503 src/tdmanager/ui/pages/proxies.py:532
+#: src/tdmanager/ui/shell.py:437
+msgid "Cancel"
+msgstr "Скасувати"
+
+#: src/tdmanager/ui/shell.py:441
+msgid "Metadata only"
+msgstr "Лише метадані"
+
+#: src/tdmanager/ui/shell.py:445
+msgid "Export sensitive profile"
+msgstr "Експортувати профіль із даними авторизації"
+
+#: src/tdmanager/ui/shell.py:472
+msgid "Save profile archive"
+msgstr "Збережіть архів профілю"
+
+#: src/tdmanager/ui/shell.py:487
+#, python-brace-format
+msgid "Export failed: {error}"
+msgstr "Не вдалося експортувати профіль: {error}"
+
+#: src/tdmanager/ui/shell.py:492
+msgid "Profile exported"
+msgstr "Профіль експортовано"
+
+#: src/tdmanager/ui/shell.py:506
+msgid "Sessions merged"
+msgstr "Сеанси об'єднано"
+
+#: src/tdmanager/ui/shell.py:509
+#, python-brace-format
+msgid "Merge failed: {error}"
+msgstr "Не вдалося об'єднати сеанси: {error}"
+
+#: src/tdmanager/ui/shell.py:522
+msgid "Session split"
+msgstr "Сеанс розділено"
+
+#: src/tdmanager/ui/shell.py:525
+#, python-brace-format
+msgid "Split failed: {error}"
+msgstr "Не вдалося розділити сеанс: {error}"
+
+#: src/tdmanager/ui/shell.py:560
+#, python-brace-format
+msgid "Account refresh failed: {error}"
+msgstr "Не вдалося оновити дані облікового запису: {error}"
+
+#: src/tdmanager/ui/shell.py:570
+msgid "Copied to clipboard"
+msgstr "Скопійовано в буфер обміну"
+
+#: src/tdmanager/ui/shell.py:594 src/tdmanager/ui/shell.py:625
+#: src/tdmanager/ui/shell.py:637 src/tdmanager/ui/shell.py:668
+#: src/tdmanager/ui/shell.py:680
+#, python-brace-format
+msgid "Operation failed: {error}"
+msgstr "Не вдалося виконати операцію: {error}"
+
+msgid "Proxy no longer exists."
+msgstr "Проксі більше не існує."
+
+#: src/tdmanager/ui/shell.py:652
+msgid "Proxy connection succeeded."
+msgstr "Підключення через проксі успішне."
+
+#: src/tdmanager/ui/shell.py:656
+#, python-brace-format
+msgid "Proxy test failed: {reason}"
+msgstr "Перевірка проксі не вдалася: {reason}"
+
+#: src/tdmanager/ui/shell.py:730
+msgid "Executable path saved"
+msgstr "Шлях до програми збережено"
+
+#: src/tdmanager/ui/shell.py:738
+msgid "A profile storage directory is required."
+msgstr "Потрібно вказати теку для зберігання профілів."
+
+#: src/tdmanager/ui/shell.py:749
+#, python-brace-format
+msgid "Cannot create directory: {error}"
+msgstr "Не вдалося створити теку: {error}"
+
+#: src/tdmanager/ui/shell.py:769
+msgid "Select profile storage directory"
+msgstr "Виберіть теку для зберігання профілів"
+
+#: src/tdmanager/ui/pages/accounts.py:21
+msgid "Search accounts"
+msgstr "Пошук облікових записів"
+
+#: src/tdmanager/ui/pages/accounts.py:22
+msgid "Name, username, phone, ID..."
+msgstr "Ім'я, ім'я користувача, телефон, ID..."
+
+#: src/tdmanager/ui/pages/accounts.py:36
+msgid "Refresh accounts"
+msgstr "Оновити дані облікових записів"
+
+#: src/tdmanager/ui/pages/accounts.py:42
+#, python-brace-format
+msgid "Found {count} accounts"
+msgstr "Знайдено {count} акаунтів"
+
+#: src/tdmanager/ui/pages/accounts.py:74
+msgid "No accounts found"
+msgstr "Облікових записів не знайдено"
+
+#: src/tdmanager/ui/pages/accounts.py:80
+msgid "Extract accounts from profiles on the Home page"
+msgstr "Витягніть дані облікових записів на сторінці «Головна»"
+
+#: src/tdmanager/ui/pages/accounts.py:126
+msgid "First name"
+msgstr "Ім'я"
+
+#: src/tdmanager/ui/pages/accounts.py:127
+msgid "Last name"
+msgstr "Прізвище"
+
+#: src/tdmanager/ui/pages/accounts.py:129
+msgid "Username"
+msgstr "Ім'я користувача"
+
+#: src/tdmanager/ui/pages/accounts.py:132
+msgid "Phone"
+msgstr "Телефон"
+
+#: src/tdmanager/ui/pages/accounts.py:133
+msgid "Telegram ID"
+msgstr "Telegram ID"
+
+#: src/tdmanager/ui/pages/accounts.py:135
+msgid "Session ID"
+msgstr "ID сеансу"
+
+#: src/tdmanager/ui/pages/accounts.py:141
+#: src/tdmanager/ui/pages/accounts.py:185
+msgid "Unknown"
+msgstr "Невідомо"
+
+#: src/tdmanager/ui/pages/accounts.py:154
+#, python-brace-format
+msgid "Copy {label}"
+msgstr "Копіювати: {label}"
+
+#: src/tdmanager/ui/pages/accounts.py:190
+#, python-brace-format
+msgid "Session {id}"
+msgstr "Сеанс {id}"
+
+#: src/tdmanager/ui/pages/accounts.py:213
+#, python-brace-format
+msgid "Last checked: {time}"
+msgstr "Остання перевірка: {time}"
+
+#: src/tdmanager/ui/pages/accounts.py:216
+msgid "Never"
+msgstr "Ніколи"
+
+#: src/tdmanager/ui/pages/home.py:74
+msgid "Sessions"
+msgstr "Сеанси"
+
+#: src/tdmanager/ui/pages/home.py:75
+msgid "Accounts"
+msgstr "Облікові записи"
+
+#: src/tdmanager/ui/pages/home.py:105
+msgid "Profile folder"
+msgstr "Тека профілю"
+
+#: src/tdmanager/ui/pages/home.py:106
+msgid "Select a folder containing tdata"
+msgstr "Виберіть теку з tdata"
+
+#: src/tdmanager/ui/pages/home.py:124
+msgid "Import"
+msgstr "Імпорт"
+
+#: src/tdmanager/ui/pages/home.py:127
+msgid "Import TData profile from a ZIP archive"
+msgstr "Імпортувати профіль TData із ZIP-архіву"
+
+#: src/tdmanager/ui/pages/home.py:136 src/tdmanager/ui/pages/home.py:367
+msgid "Merge"
+msgstr "Об'єднати"
+
+#: src/tdmanager/ui/pages/home.py:148 src/tdmanager/ui/pages/home.py:409
+msgid "Split"
+msgstr "Розділити"
+
+#: src/tdmanager/ui/pages/home.py:163 src/tdmanager/ui/pages/settings.py:138
+#: src/tdmanager/ui/pages/settings.py:151
+msgid "Browse"
+msgstr "Огляд"
+
+#: src/tdmanager/ui/pages/home.py:168
+msgid "Add existing session"
+msgstr "Додати наявний сеанс"
+
+#: src/tdmanager/ui/pages/home.py:175
+msgid "Authorization state is unknown until checked by a trusted method."
+msgstr "Стан авторизації невідомий без надійної перевірки."
+
+#: src/tdmanager/ui/pages/home.py:200
+msgid "No profiles imported yet"
+msgstr "Профілі ще не імпортовано"
+
+#: src/tdmanager/ui/pages/home.py:246
+msgid "Accounts: Unknown"
+msgstr "Облікові записи: невідомо"
+
+#: src/tdmanager/ui/pages/home.py:248
+#, python-brace-format
+msgid "Accounts: {count}"
+msgstr "Облікові записи: {count}"
+
+#: src/tdmanager/ui/pages/home.py
+#, python-brace-format
+msgid "Proxy configured: {name}"
+msgstr "Налаштований проксі: {name}"
+
+#, python-brace-format
+msgid "Proxy configured: {name} (Telethon only)"
+msgstr "Налаштований проксі: {name} (лише Telethon)"
+
+#, python-brace-format
+msgid "Proxy: {name} (Telethon only)"
+msgstr "Проксі: {name} (лише Telethon)"
+
+#: src/tdmanager/ui/pages/home.py
+msgid ""
+"Phone login creates a Telethon session. To launch in Telegram Desktop, "
+"import a TData profile."
+msgstr ""
+"Вхід за номером створює Telethon-сеанс. Щоб запустити його в Telegram "
+"Desktop, імпортуйте профіль TData."
+
+#: src/tdmanager/ui/pages/home.py:253
+msgid "No proxy assigned"
+msgstr "Проксі не призначено"
+
+#: src/tdmanager/ui/pages/home.py:274
+msgid "Session name"
+msgstr "Назва сеансу"
+
+#: src/tdmanager/ui/pages/home.py:293
+msgid "Running"
+msgstr "Запущено"
+
+#: src/tdmanager/ui/pages/home.py:295
+msgid "Stopped"
+msgstr "Зупинено"
+
+#: src/tdmanager/ui/pages/home.py:301
+msgid "Launch"
+msgstr "Запустити"
+
+#: src/tdmanager/ui/pages/home.py:311
+msgid "Extract accounts"
+msgstr "Витягти акаунти"
+
+#: src/tdmanager/ui/pages/home.py:316
+msgid "Unlink profile"
+msgstr "Відв'язати профіль"
+
+msgid "Export profile as metadata or a full sensitive archive"
+msgstr "Експортувати метадані або повний чутливий архів профілю"
+
+msgid "Read account IDs from the profile's TData files"
+msgstr "Зчитати ідентифікатори акаунтів із файлів TData профілю"
+
+msgid "Unlink profile from this app; keep files on disk"
+msgstr "Відв'язати профіль від програми, не видаляючи файли"
+
+#: src/tdmanager/ui/pages/home.py:332
+msgid "Merged session name"
+msgstr "Назва об'єднаного сеансу"
+
+#: src/tdmanager/ui/pages/home.py:333
+msgid "Merged session"
+msgstr "Об'єднаний сеанс"
+
+#: src/tdmanager/ui/pages/home.py:345
+msgid "Select at least two sessions and enter a name."
+msgstr "Виберіть щонайменше два сеанси та введіть назву."
+
+#: src/tdmanager/ui/pages/home.py:355
+msgid "Merge sessions"
+msgstr "Об'єднати сеанси"
+
+#: src/tdmanager/ui/pages/home.py:383
+msgid "Session"
+msgstr "Сеанс"
+
+#: src/tdmanager/ui/pages/home.py:392
+msgid "Select a session."
+msgstr "Виберіть сеанс."
+
+#: src/tdmanager/ui/pages/home.py:401
+msgid "Split session"
+msgstr "Розділити сеанс"
+
+#: src/tdmanager/ui/pages/proxies.py:71
+msgid "Add Proxy"
+msgstr "Додати проксі"
+
+#: src/tdmanager/ui/pages/proxies.py:95
+#, python-brace-format
+msgid "Proxies ({count})"
+msgstr "Проксі ({count})"
+
+#: src/tdmanager/ui/pages/proxies.py:112
+msgid "No proxies configured"
+msgstr "Проксі не налаштовано"
+
+#: src/tdmanager/ui/pages/proxies.py:136
+#, python-brace-format
+msgid "Profile Assignments ({count})"
+msgstr "Призначення профілів ({count})"
+
+#: src/tdmanager/ui/pages/proxies.py:153
+msgid "No proxy assignments"
+msgstr "Призначень проксі немає"
+
+#: src/tdmanager/ui/pages/proxies.py:183
+msgid "Name"
+msgstr "Назва"
+
+#: src/tdmanager/ui/pages/proxies.py:188
+msgid "Type"
+msgstr "Тип"
+
+#: src/tdmanager/ui/pages/proxies.py:198
+msgid "Host"
+msgstr "Хост"
+
+#: src/tdmanager/ui/pages/proxies.py:203
+msgid "Port"
+msgstr "Порт"
+
+#: src/tdmanager/ui/pages/proxies.py:209
+msgid "Username (optional)"
+msgstr "Ім'я користувача (необов'язково)"
+
+#: src/tdmanager/ui/pages/proxies.py:214
+msgid "Password (optional)"
+msgstr "Пароль (необов'язково)"
+
+#: src/tdmanager/ui/pages/proxies.py:221
+msgid "Remote DNS (rdns)"
+msgstr "Віддалений DNS (rdns)"
+
+#: src/tdmanager/ui/pages/proxies.py:253
+msgid "Update"
+msgstr "Оновити"
+
+#: src/tdmanager/ui/pages/proxies.py:255
+msgid "Add"
+msgstr "Додати"
+
+#: src/tdmanager/ui/pages/proxies.py:303
+msgid "Assign to session"
+msgstr "Призначити сеансу"
+
+#: src/tdmanager/ui/pages/proxies.py:320
+#, python-brace-format
+msgid "Tested: {time}"
+msgstr "Перевірено: {time}"
+
+#: src/tdmanager/ui/pages/proxies.py:364
+msgid "Assign proxy to session"
+msgstr "Призначити проксі сеансу"
+
+#: src/tdmanager/ui/pages/proxies.py:372
+msgid "Edit"
+msgstr "Редагувати"
+
+#: src/tdmanager/ui/pages/proxies.py:379
+msgid "Test"
+msgstr "Перевірити"
+
+#: src/tdmanager/ui/pages/proxies.py:384 src/tdmanager/ui/pages/proxies.py:536
+msgid "Delete"
+msgstr "Видалити"
+
+#: src/tdmanager/ui/pages/proxies.py
+msgid "Desktop confirmation required"
+msgstr "Потрібне підтвердження в Telegram Desktop"
+
+msgid "Telethon only"
+msgstr "Лише Telethon"
+
+msgid "Proxy assigned"
+msgstr "Проксі призначено"
+
+msgid "TData launches use assigned proxies only when the Telegram Desktop proxy option is enabled in Settings."
+msgstr "Проксі для запуску TData використовуються лише якщо у налаштуваннях увімкнено відповідний параметр Telegram Desktop."
+
+msgid "Use proxy with Telegram Desktop"
+msgstr "Використовувати проксі з Telegram Desktop"
+
+msgid "When enabled, TData profile launches use the assigned proxy or default proxy. Applies to new launches; keep Telegram Multiaccounts open while Telegram Desktop is running. Telegram may retain previously added proxies, which you can disable in its own network settings."
+msgstr "Якщо ввімкнено, профілі TData запускаються з призначеним проксі або проксі за замовчуванням. Діє для нових запусків; не закривайте Telegram Multiaccounts, поки працює Telegram Desktop. Telegram може зберегти раніше доданий проксі — його можна вимкнути в мережевих налаштуваннях Telegram."
+
+msgid "Telegram Desktop proxy enabled for future launches."
+msgstr "Проксі Telegram Desktop увімкнено для наступних запусків."
+
+msgid "Telegram Desktop proxy disabled for future launches."
+msgstr "Проксі Telegram Desktop вимкнено для наступних запусків."
+
+msgid "Could not save the Telegram Desktop proxy setting."
+msgstr "Не вдалося зберегти налаштування проксі Telegram Desktop."
+
+#: src/tdmanager/ui/pages/proxies.py:458
+msgid "Remove assignment"
+msgstr "Скасувати призначення"
+
+#: src/tdmanager/ui/pages/proxies.py:499
+msgid "Edit Proxy"
+msgstr "Редагувати проксі"
+
+#: src/tdmanager/ui/pages/proxies.py:526
+msgid "Delete proxy?"
+msgstr "Видалити проксі?"
+
+#: src/tdmanager/ui/pages/proxies.py:528
+msgid "This also removes its saved session assignments."
+msgstr "Також буде видалено збережені призначення цього проксі для сеансів."
+
+#: src/tdmanager/ui/pages/settings.py:25
+msgid "Telegram Desktop executable"
+msgstr "Виконуваний файл Telegram Desktop"
+
+#: src/tdmanager/ui/pages/settings.py:27
+msgid "Path to Telegram.exe"
+msgstr "Шлях до Telegram.exe"
+
+#: src/tdmanager/ui/pages/settings.py:33
+msgid "Profile storage directory"
+msgstr "Тека для зберігання профілів"
+
+#: src/tdmanager/ui/pages/settings.py:35
+msgid "Directory for imported profiles"
+msgstr "Тека для імпортованих профілів"
+
+#: src/tdmanager/ui/pages/settings.py:60
+msgid "Appearance"
+msgstr "Вигляд"
+
+#: src/tdmanager/ui/pages/settings.py:67
+msgid "Theme"
+msgstr "Тема"
+
+#: src/tdmanager/ui/pages/settings.py:75
+msgid "System"
+msgstr "Системна"
+
+#: src/tdmanager/ui/pages/settings.py:80
+msgid "Light"
+msgstr "Світла"
+
+#: src/tdmanager/ui/pages/settings.py:85
+msgid "Dark"
+msgstr "Темна"
+
+#: src/tdmanager/ui/pages/settings.py:92
+msgid "Language"
+msgstr "Мова"
+
+#: src/tdmanager/ui/pages/settings.py:100
+msgid "English"
+msgstr "Англійська"
+
+#: src/tdmanager/ui/pages/settings.py:104
+msgid "Ukrainian"
+msgstr "Українська"
+
+#: src/tdmanager/ui/pages/settings.py:126
+msgid "Network"
+msgstr "Мережа"
+
+msgid "Default proxy"
+msgstr "Проксі за замовчуванням"
+
+msgid "Used for Telegram API requests and TData launches unless a profile proxy is assigned. Confirm the local proxy in Telegram Desktop and keep Telegram Multiaccounts open while it runs."
+msgstr "Використовується для запитів до Telegram API та запуску TData, якщо профілю не призначено окремий проксі. Підтвердьте локальний проксі у Telegram Desktop і не закривайте Telegram Multiaccounts, поки він працює."
+
+msgid "No default proxy"
+msgstr "Не використовувати проксі за замовчуванням"
+
+msgid "Select an active proxy."
+msgstr "Виберіть активний проксі."
+
+msgid "The default proxy selection is invalid."
+msgstr "Вибрано некоректний проксі за замовчуванням."
+
+msgid "Default proxy saved."
+msgstr "Проксі за замовчуванням збережено."
+
+msgid "Default proxy disabled."
+msgstr "Проксі за замовчуванням вимкнено."
+
+msgid "Paths"
+msgstr "Шляхи"
+
+#: src/tdmanager/ui/pages/proxies.py
+msgid "A proxy name is required."
+msgstr "Потрібно вказати назву проксі."
+
+msgid "Proxy host is required."
+msgstr "Потрібно вказати адресу проксі."
+
+msgid "Port must be between 1 and 65535"
+msgstr "Порт має бути в діапазоні від 1 до 65535"
+
+msgid "Proxy URLs or cURL commands"
+msgstr "URL проксі або команди cURL"
+
+msgid "One proxy or cURL command per line"
+msgstr "Один проксі або команда cURL на рядок"
+
+msgid "Supports cURL, text, XML, CSV, and JSON exports."
+msgstr "Підтримуються cURL, текстові, XML, CSV та JSON файли."
+
+msgid "Choose files"
+msgstr "Вибрати файли"
+
+#: src/tdmanager/ui/pages/home.py
+msgid "The merged session is limited to 3 accounts. Actual profile contents are checked again before merging."
+msgstr "Об'єднаний сеанс обмежено трьома акаунтами. Фактичний вміст профілів буде перевірено перед об'єднанням."
+
+msgid "You can merge at most 3 accounts."
+msgstr "Можна об'єднати не більше трьох акаунтів."
+
+#, python-brace-format
+msgid "Selected accounts: {count} of 3"
+msgstr "Вибрано акаунтів: {count} із 3"
+
+#: src/tdmanager/ui/shell.py
+#, python-brace-format
+msgid "Imported {count} profiles; {failed} failed."
+msgstr "Імпортовано профілів: {count}; помилок: {failed}."
+
+#, python-brace-format
+msgid "Imported {count} proxies; {failed} failed."
+msgstr "Імпортовано проксі: {count}; помилок: {failed}."
+
+#, python-brace-format
+msgid "Proxy import failed: {error}"
+msgstr "Не вдалося імпортувати проксі: {error}"
+
+#, python-brace-format
+msgid "Proxy test complete: {succeeded} succeeded, {failed} failed."
+msgstr "Перевірку проксі завершено: успішно — {succeeded}, помилок — {failed}."
+
+#, python-brace-format
+msgid "Imported {count} proxies; {failed} failed. First error: {error}"
+msgstr "Імпортовано проксі: {count}; помилок: {failed}. Перша помилка: {error}"
+
+#, python-brace-format
+msgid "Imported {count} proxies."
+msgstr "Імпортовано проксі: {count}."
+
+msgid "Import .session"
+msgstr "Імпорт .session"
+
+msgid "Date and time"
+msgstr "Дата й час"
+
+msgid "Time zone"
+msgstr "Часовий пояс"
+
+msgid "Use system time zone"
+msgstr "Часовий пояс системи"
+
+msgid "Search by city or IANA time-zone name."
+msgstr "Шукайте за містом або назвою часового поясу IANA."
+
+msgid "Select a valid time zone."
+msgstr "Виберіть коректний часовий пояс."
+
+msgid "Import Telethon session files"
+msgstr "Імпортувати файли сеансів Telethon"
+
+msgid "Phone login"
+msgstr "Вхід за номером"
+
+msgid "Import Telethon sessions"
+msgstr "Імпорт сеансів Telethon"
+
+msgid "Phone number"
+msgstr "Номер телефону"
+
+msgid "Telegram login code"
+msgstr "Код входу Telegram"
+
+msgid "Two-step verification password"
+msgstr "Пароль двоетапної перевірки"
+
+msgid "Proxy (optional)"
+msgstr "Проксі (необов'язково)"
+
+msgid "Enter your number to request a Telegram login code."
+msgstr "Введіть номер, щоб отримати код входу Telegram."
+
+msgid "Sign in with phone"
+msgstr "Увійти за номером телефону"
+
+msgid "Connecting to Telegram..."
+msgstr "Підключення до Telegram..."
+
+msgid "A phone login request is already in progress."
+msgstr "Запит на вхід за номером уже виконується."
+
+msgid "Code sent. Enter the code from Telegram."
+msgstr "Код надіслано. Введіть код із Telegram."
+
+msgid "Two-step verification is enabled. Enter your password."
+msgstr "Увімкнено двоетапну перевірку. Введіть пароль."
+
+msgid "Phone login complete: {name}"
+msgstr "Вхід виконано: {name}"
+
+msgid "Phone login complete, but TData conversion failed. The session remains available for checks and cannot launch in Telegram Desktop."
+msgstr "Вхід виконано, але не вдалося перетворити сеанс на TData. Він доступний для перевірок, але його не можна запустити в Telegram Desktop."
+
+msgid "Phone login complete, but the original .session file could not be removed. The TData profile is ready."
+msgstr "Вхід виконано, але не вдалося видалити початковий файл .session. Профіль TData готовий."
+
+msgid "Continue"
+msgstr "Продовжити"
+
+msgid "login_failed"
+msgstr "Не вдалося завершити вхід. Перевірте з'єднання та спробуйте ще раз."
+
+msgid "phone_invalid"
+msgstr "Введіть коректний номер телефону в міжнародному форматі."
+
+msgid "code_required"
+msgstr "Введіть код входу."
+
+msgid "code_invalid"
+msgstr "Неправильний код входу."
+
+msgid "code_expired"
+msgstr "Термін дії коду минув. Скасуйте вхід і запросіть новий код."
+
+msgid "password_required"
+msgstr "Введіть пароль двоетапної перевірки."
+
+msgid "password_invalid"
+msgstr "Неправильний пароль двоетапної перевірки."
+
+msgid "rate_limited"
+msgstr "Telegram тимчасово обмежив запити на вхід. Спробуйте пізніше."
+
+msgid "connection_failed"
+msgstr "Не вдалося підключитися до Telegram. Перевірте мережу або проксі."
+
+msgid "telegram_rejected"
+msgstr "Telegram відхилив запит на вхід."
+
+msgid "account_info_failed"
+msgstr "Telegram не надав дані облікового запису."
+
+msgid "login_cleanup_failed"
+msgstr "Не вдалося видалити дані незавершеного входу."
+
+msgid "session_import_failed"
+msgstr "Не вдалося імпортувати файл сеансу."
+
+msgid "Session authorization check failed."
+msgstr "Не вдалося перевірити імпортований сеанс."
+
+msgid "Imported session {name}; checking authorization and converting to TData when possible..."
+msgstr "Сеанс {name} імпортовано; перевіряємо авторизацію та за можливості перетворюємо на TData..."
+
+msgid "Session import failed: {error}"
+msgstr "Не вдалося імпортувати сеанс: {error}"
+
+msgid "Imported {count} sessions; {ready} available, {unavailable} unavailable, {failed} failed."
+msgstr "Імпортовано сеансів: {count}; доступні: {ready}; недоступні: {unavailable}; помилок: {failed}."
+
+msgid "TData conversion failed for {count} session(s). They remain Telethon-only and cannot launch in Telegram Desktop."
+msgstr "Не вдалося перетворити сеанси на TData: {count}. Вони залишилися лише у форматі Telethon і не запускаються в Telegram Desktop."
+
+msgid "The original .session file could not be removed from {count} converted profile(s)."
+msgstr "Не вдалося видалити початковий файл .session у перетворених профілях: {count}."
+
+msgid "All statuses"
+msgstr "Усі стани"
+
+msgid "Available"
+msgstr "Доступні"
+
+msgid "Unavailable"
+msgstr "Недоступні"
+
+msgid "Refreshing accounts..."
+msgstr "Оновлення облікових записів..."
+
+msgid "Refresh complete: {count} checked, {unavailable} unavailable."
+msgstr "Оновлення завершено: перевірено {count}, недоступні {unavailable}."
+
+msgid "Telethon session"
+msgstr "Сеанс Telethon"
+
+msgid "TData profile"
+msgstr "Профіль TData"
+
+msgid "A session name is required."
+msgstr "Потрібно вказати назву сеансу."
+
+msgid "Select a Telethon .session file."
+msgstr "Виберіть файл сеансу Telethon із розширенням .session."
+
+msgid "Session files must be between 1 byte and 50 MB."
+msgstr "Розмір файлу сеансу має бути від 1 байта до 50 МБ."
+
+msgid "The selected .session file is not a valid SQLite session."
+msgstr "Вибраний файл .session не є коректною базою SQLite."
+
+msgid "The selected .session file contains no session data."
+msgstr "Вибраний файл .session не містить даних сеансу."
+
+#~ msgid "Proxy is not applied"
+#~ msgstr "Проксі не застосовано"
+
+#~ msgid "Telegram Desktop traffic routing is not verified."
+#~ msgstr "Маршрутизацію трафіку Telegram Desktop не перевірено."
+
+#~ msgid "Add profile"
+#~ msgstr "Додати профіль"
+
+#~ msgid "Profile name"
+#~ msgstr "Назва профілю"
+
+#~ msgid "The selected folder does not exist."
+#~ msgstr "Вибрана тека не існує."
+
+#~ msgid "Select a Telegram profile directory."
+#~ msgstr "Виберіть теку профілю Telegram."
+
+#~ msgid "The selected directory is not a Telegram profile."
+#~ msgstr "Вибрана тека не є профілем Telegram."
+
+#~ msgid "A profile name is required."
+#~ msgstr "Потрібно вказати назву профілю."
+
+#~ msgid "This profile is already running."
+#~ msgstr "Цей профіль уже запущено."
+
+#~ msgid "Set the Telegram Desktop executable path in Settings."
+#~ msgstr "Вкажіть шлях до виконуваного файла Telegram Desktop у налаштуваннях."
+
+#~ msgid "The Telegram Desktop executable was not found."
+#~ msgstr "Виконуваний файл Telegram Desktop не знайдено."
+
+#~ msgid "The Telegram Desktop executable path is not a file."
+#~ msgstr "Шлях Telegram Desktop не вказує на файл."
+
+#~ msgid "The registered profile directory no longer exists."
+#~ msgstr "Тека зареєстрованого профілю більше не існує."
+
+#~ msgid "The profile is not registered."
+#~ msgstr "Профіль не зареєстрований."
+
+#~ msgid "Extract Accounts"
+#~ msgstr "Витягти акаунти"
+
+#~ msgid "Name (optional)"
+#~ msgstr "Назва (необов'язково)"
+
+#~ msgid "Applied"
+#~ msgstr "Застосовано"
+
+#~ msgid "Pending"
+#~ msgstr "Очікує"
+
+#~ msgid "The selected language is invalid."
+#~ msgstr "Вибрана мова недійсна."
+
+#~ msgid "This profile is already registered."
+#~ msgstr "Цей профіль уже зареєстровано."
+
