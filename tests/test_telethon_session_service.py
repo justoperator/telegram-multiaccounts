@@ -301,3 +301,114 @@ def test_phone_login_keeps_telethon_profile_if_conversion_fails(
     assert result.profile.source_type == PROFILE_SOURCE_TELETHON
     assert (Path(result.profile.storage_path) / "account.session").is_file()
     assert not (Path(result.profile.storage_path) / "tdata").exists()
+
+
+def test_refresh_records_authorized_session_metadata(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    """Refresh a synthetic session through a mocked authorized client."""
+    service = create_service(tmp_path)
+    profile_repository = ProfileRepository(Database(tmp_path / "database.sqlite"))
+    profile_directory = tmp_path / "profiles" / "refresh-profile"
+    profile_directory.mkdir(parents=True)
+    create_session_database(profile_directory / "account.session")
+    profile = profile_repository.add_profile(
+        "Refresh profile",
+        str(profile_directory),
+        source_type=PROFILE_SOURCE_TELETHON,
+    )
+
+    class FakeClient(SyntheticDesktopClient):
+        def __init__(self) -> None:
+            super().__init__(123456789)
+
+        async def connect(self) -> None:
+            return None
+
+        async def is_user_authorized(self) -> bool:
+            return True
+
+        async def get_me(self) -> SimpleNamespace:
+            return SimpleNamespace(
+                id=123456789,
+                first_name="Ready",
+                last_name="Account",
+                username="ready_account",
+                phone="12345678900",
+            )
+
+        def is_connected(self) -> bool:
+            return False
+
+    monkeypatch.setattr(
+        TelethonSessionService,
+        "_create_client",
+        staticmethod(lambda *args, **kwargs: FakeClient()),
+    )
+
+    result = asyncio.run(service.refresh_profile(profile))
+
+    assert result.status == "Ready"
+    assert result.account is not None
+    assert result.account.telegram_id == 123456789
+    assert result.account.username == "ready_account"
+    stored_profile = profile_repository.get_profile(profile.id)
+    assert stored_profile is not None
+    assert stored_profile.source_type == PROFILE_SOURCE_TDATA
+    assert (profile_directory / "tdata" / "key_datas").is_file()
+    assert not (profile_directory / "account.session").exists()
+
+
+def test_refresh_preserves_authorized_session_when_conversion_fails(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    """Report conversion failure without discarding a valid Telethon session."""
+    service = create_service(tmp_path)
+    profile_repository = ProfileRepository(Database(tmp_path / "database.sqlite"))
+    profile_directory = tmp_path / "profiles" / "refresh-profile"
+    profile_directory.mkdir(parents=True)
+    create_session_database(profile_directory / "account.session")
+    profile = profile_repository.add_profile(
+        "Refresh profile",
+        str(profile_directory),
+        source_type=PROFILE_SOURCE_TELETHON,
+    )
+
+    class FakeClient(SyntheticDesktopClient):
+        async def connect(self) -> None:
+            return None
+
+        async def is_user_authorized(self) -> bool:
+            return True
+
+        async def get_me(self) -> SimpleNamespace:
+            return SimpleNamespace(id=123456789, first_name="Ready")
+
+        def is_connected(self) -> bool:
+            return False
+
+        async def ToTDesktop(self, *, flag, api):
+            assert flag is session_module.UseCurrentSession
+            assert api is session_module.API.TelegramDesktop
+            raise OpenTeleException("synthetic conversion failure")
+
+    client = FakeClient(123456789)
+    monkeypatch.setattr(
+        TelethonSessionService,
+        "_create_client",
+        staticmethod(lambda *args, **kwargs: client),
+    )
+
+    result = asyncio.run(service.refresh_profile(profile))
+
+    assert result.status == "Ready"
+    assert result.conversion_failed is True
+    assert result.account is not None
+    assert result.account.telegram_id == 123456789
+    stored_profile = profile_repository.get_profile(profile.id)
+    assert stored_profile is not None
+    assert stored_profile.source_type == PROFILE_SOURCE_TELETHON
+    assert (profile_directory / "account.session").is_file()
+    assert not (profile_directory / "tdata").exists()
