@@ -25,6 +25,7 @@ from telethon.errors import (
     RPCError,
     SessionPasswordNeededError,
 )
+from telethon.sessions import sqlite as telethon_sqlite
 
 from tdmanager.database.models import (
     PROFILE_SOURCE_TDATA,
@@ -225,16 +226,17 @@ class TelethonSessionService:
         if profile.source_type != PROFILE_SOURCE_TELETHON:
             raise ValueError("The selected profile is not a Telethon session.")
         session_file = Path(profile.storage_path) / "account.session"
-        client = self._create_client(
-            session_file,
-            unique_id=f"profile-{profile.id}",
-            proxy_config=proxy_config,
-        )
+        client: TelegramClient | None = None
         account: AccountRecord | None = None
         converted_to_tdata = False
         conversion_failed = False
         session_file_retained = False
         try:
+            client = self._create_client(
+                session_file,
+                unique_id=f"profile-{profile.id}",
+                proxy_config=proxy_config,
+            )
             await client.connect()
             if not await client.is_user_authorized():
                 account = self._update_existing_status(profile.id, "LoginRequired")
@@ -265,7 +267,7 @@ class TelethonSessionService:
             account = self._update_existing_status(profile.id, "LaunchError")
             return SessionRefreshResult("LaunchError", account)
         finally:
-            if client.is_connected():
+            if client is not None and client.is_connected():
                 await client.disconnect()
         if converted_to_tdata:
             try:
@@ -457,6 +459,7 @@ class TelethonSessionService:
         unique_id: str,
         proxy_config: tuple | None,
     ) -> TelegramClient:
+        TelethonSessionService._prepare_legacy_session_schema(session_file)
         api = API.TelegramDesktop.Generate(
             system="windows",
             unique_id=unique_id,
@@ -468,6 +471,104 @@ class TelethonSessionService:
             api_hash=api.api_hash,
             proxy=proxy_config,
         )
+
+    @staticmethod
+    def _prepare_legacy_session_schema(session_file: Path) -> None:
+        """Upgrade legacy Telethon SQLite sessions before opening them."""
+        if not session_file.is_file():
+            return
+        with closing(sqlite3.connect(session_file, timeout=5)) as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            tables = {
+                row[0]
+                for row in connection.execute(
+                    "SELECT name FROM sqlite_master WHERE type = 'table'"
+                )
+            }
+            if "sessions" not in tables or "version" in tables:
+                connection.rollback()
+                return
+
+            session_columns = {
+                row[1] for row in connection.execute("PRAGMA table_info(sessions)")
+            }
+            required_columns = {"dc_id", "server_address", "port", "auth_key"}
+            supported_columns = required_columns | {"takeout_id", "tmp_auth_key"}
+            if (
+                not required_columns.issubset(session_columns)
+                or not session_columns.issubset(supported_columns)
+            ):
+                raise sqlite3.DatabaseError(
+                    "The session database has an unsupported sessions table."
+                )
+            if "takeout_id" not in session_columns:
+                connection.execute(
+                    "ALTER TABLE sessions ADD COLUMN takeout_id INTEGER"
+                )
+            if "tmp_auth_key" not in session_columns:
+                connection.execute(
+                    "ALTER TABLE sessions ADD COLUMN tmp_auth_key BLOB"
+                )
+
+            if "entities" not in tables:
+                connection.execute(
+                    """
+                    CREATE TABLE entities (
+                        id INTEGER PRIMARY KEY,
+                        hash INTEGER NOT NULL,
+                        username TEXT,
+                        phone INTEGER,
+                        name TEXT,
+                        date INTEGER
+                    )
+                    """
+                )
+            else:
+                entity_columns = {
+                    row[1]
+                    for row in connection.execute("PRAGMA table_info(entities)")
+                }
+                required_entity_columns = {"id", "hash", "username", "phone", "name"}
+                if not required_entity_columns.issubset(entity_columns):
+                    raise sqlite3.DatabaseError(
+                        "The session database has an unsupported entities table."
+                    )
+                if "date" not in entity_columns:
+                    connection.execute("ALTER TABLE entities ADD COLUMN date INTEGER")
+
+            if "sent_files" not in tables:
+                connection.execute(
+                    """
+                    CREATE TABLE sent_files (
+                        md5_digest BLOB,
+                        file_size INTEGER,
+                        type INTEGER,
+                        id INTEGER,
+                        hash INTEGER,
+                        PRIMARY KEY(md5_digest, file_size, type)
+                    )
+                    """
+                )
+            if "update_state" not in tables:
+                connection.execute(
+                    """
+                    CREATE TABLE update_state (
+                        id INTEGER PRIMARY KEY,
+                        pts INTEGER,
+                        qts INTEGER,
+                        date INTEGER,
+                        seq INTEGER
+                    )
+                    """
+                )
+            connection.execute(
+                "CREATE TABLE version (version INTEGER PRIMARY KEY)"
+            )
+            connection.execute(
+                "INSERT INTO version VALUES (?)",
+                (telethon_sqlite.CURRENT_VERSION,),
+            )
+            connection.commit()
 
     @staticmethod
     def _normalize_phone(phone_number: str) -> str:
