@@ -25,6 +25,7 @@ from telethon.errors import (
     RPCError,
     SessionPasswordNeededError,
 )
+from telethon.errors.common import AuthKeyNotFound
 from telethon.sessions import sqlite as telethon_sqlite
 
 from tdmanager.database.models import (
@@ -255,6 +256,9 @@ class TelethonSessionService:
                 conversion_failed = True
             else:
                 converted_to_tdata = True
+        except AuthKeyNotFound:
+            account = self._update_existing_status(profile.id, "LoginRequired")
+            return SessionRefreshResult("LoginRequired", account)
         except (
             RPCError,
             OSError,

@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 from opentele2.exception import OpenTeleException
+from telethon.errors.common import AuthKeyNotFound
 
 from tdmanager.database.engine import Database
 from tdmanager.database.models import (
@@ -133,6 +134,40 @@ def test_refresh_reports_client_creation_errors_as_launch_error(
     result = asyncio.run(service.refresh_profile(profile))
 
     assert result.status == "LaunchError"
+    assert result.account is None
+
+
+def test_refresh_reports_unknown_auth_key_as_login_required(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    """Treat Telegram-rejected session keys as requiring a fresh login."""
+    service = create_service(tmp_path)
+    profile_directory = tmp_path / "profiles" / "unknown-auth-key"
+    profile_directory.mkdir(parents=True)
+    create_session_database(profile_directory / "account.session")
+    profile = ProfileRepository(Database(tmp_path / "database.sqlite")).add_profile(
+        "Unknown auth key",
+        str(profile_directory),
+        source_type=PROFILE_SOURCE_TELETHON,
+    )
+
+    class FakeClient:
+        async def connect(self) -> None:
+            raise AuthKeyNotFound()
+
+        def is_connected(self) -> bool:
+            return False
+
+    monkeypatch.setattr(
+        TelethonSessionService,
+        "_create_client",
+        staticmethod(lambda *_args, **_kwargs: FakeClient()),
+    )
+
+    result = asyncio.run(service.refresh_profile(profile))
+
+    assert result.status == "LoginRequired"
     assert result.account is None
 
 
