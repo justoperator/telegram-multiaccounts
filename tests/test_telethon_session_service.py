@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 from opentele2.exception import OpenTeleException
+from telethon.errors.common import AuthKeyNotFound
 
 from tdmanager.database.engine import Database
 from tdmanager.database.models import (
@@ -87,6 +88,87 @@ def test_import_copies_valid_session_into_managed_storage(tmp_path: Path) -> Non
     assert profile.source_type == PROFILE_SOURCE_TELETHON
     assert managed_session.is_file()
     assert sha256(source.read_bytes()).hexdigest() == original_digest
+
+
+def test_create_client_upgrades_legacy_session_schema(tmp_path: Path) -> None:
+    """Open an older Telethon session without recreating its sessions table."""
+    session_file = tmp_path / "legacy.session"
+    create_session_database(session_file)
+
+    client = TelethonSessionService._create_client(
+        session_file,
+        unique_id="legacy-session-test",
+        proxy_config=None,
+    )
+    try:
+        assert client.session.auth_key is not None
+        assert client.session.auth_key.key == b"synthetic-auth-key"
+    finally:
+        client.session.close()
+
+
+def test_refresh_reports_client_creation_errors_as_launch_error(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    """Treat session database errors as an unavailable profile, not a UI crash."""
+    service = create_service(tmp_path)
+    profile_directory = tmp_path / "profiles" / "invalid-session"
+    profile_directory.mkdir(parents=True)
+    create_session_database(profile_directory / "account.session")
+    profile = ProfileRepository(Database(tmp_path / "database.sqlite")).add_profile(
+        "Invalid session",
+        str(profile_directory),
+        source_type=PROFILE_SOURCE_TELETHON,
+    )
+
+    def fail_client_creation(*_args, **_kwargs):
+        raise sqlite3.OperationalError("synthetic session initialization failure")
+
+    monkeypatch.setattr(
+        TelethonSessionService,
+        "_create_client",
+        staticmethod(fail_client_creation),
+    )
+
+    result = asyncio.run(service.refresh_profile(profile))
+
+    assert result.status == "LaunchError"
+    assert result.account is None
+
+
+def test_refresh_reports_unknown_auth_key_as_login_required(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    """Treat Telegram-rejected session keys as requiring a fresh login."""
+    service = create_service(tmp_path)
+    profile_directory = tmp_path / "profiles" / "unknown-auth-key"
+    profile_directory.mkdir(parents=True)
+    create_session_database(profile_directory / "account.session")
+    profile = ProfileRepository(Database(tmp_path / "database.sqlite")).add_profile(
+        "Unknown auth key",
+        str(profile_directory),
+        source_type=PROFILE_SOURCE_TELETHON,
+    )
+
+    class FakeClient:
+        async def connect(self) -> None:
+            raise AuthKeyNotFound()
+
+        def is_connected(self) -> bool:
+            return False
+
+    monkeypatch.setattr(
+        TelethonSessionService,
+        "_create_client",
+        staticmethod(lambda *_args, **_kwargs: FakeClient()),
+    )
+
+    result = asyncio.run(service.refresh_profile(profile))
+
+    assert result.status == "LoginRequired"
+    assert result.account is None
 
 
 def test_phone_login_requires_password_then_persists_profile_and_account(
