@@ -32,7 +32,9 @@ replacement Telegram client.
 | --- | --- |
 | ![Sessions](example/sessions.png) | ![Accounts](example/accounts.png) |
 | **Proxies**<br>![Proxies](example/proxies.png) | **Settings**<br>![Settings](example/sesttings.png) |
-| **Navigation**<br>![Navigation menu](example/navigate_menu.png) | **Demo video**<br>![Video](https://github.com/user-attachments/assets/e98adb93-d673-4962-aadd-be62c0bf2c91) |
+| **Navigation**<br>![Navigation menu](example/navigate_menu.png) | |
+
+[Watch the demo video](https://github.com/user-attachments/assets/e98adb93-d673-4962-aadd-be62c0bf2c91).
 
 ## Proxies
 
