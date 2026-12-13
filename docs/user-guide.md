@@ -1,5 +1,15 @@
 # User guide
 
+## Screenshots and demo
+
+| Sessions | Accounts |
+| --- | --- |
+| ![Sessions page](https://raw.githubusercontent.com/justoperator/telegram-multiaccounts/main/example/sessions.png) | ![Accounts page](https://raw.githubusercontent.com/justoperator/telegram-multiaccounts/main/example/accounts.png) |
+| **Proxies**<br>![Proxies page](https://raw.githubusercontent.com/justoperator/telegram-multiaccounts/main/example/proxies.png) | **Settings**<br>![Settings page](https://raw.githubusercontent.com/justoperator/telegram-multiaccounts/main/example/sesttings.png) |
+| **Navigation**<br>![Navigation menu](https://raw.githubusercontent.com/justoperator/telegram-multiaccounts/main/example/navigate_menu.png) | |
+
+[Watch the demo video](https://github.com/justoperator/telegram-multiaccounts/blob/main/example/usage_video.mp4).
+
 ## Add a Telegram Desktop profile
 
 On the **Sessions** tab, you can:
